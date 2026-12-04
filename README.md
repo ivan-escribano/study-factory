@@ -1,7 +1,9 @@
+<div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
   <img alt="Study Factory: AI prepares and corrects. You do the thinking." src="assets/logo-light.svg" width="560">
 </picture>
+</div>
 
 **We built pipelines so AI writes better code. We built none so we keep thinking better.**
 
