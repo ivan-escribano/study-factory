@@ -14,10 +14,13 @@ drawing and the coding. Every step makes your brain produce something, and every
 feedback.
 
 ```
- PIPELINE FOR CODE                      PIPELINE FOR YOU
- spec → grill → plan → build → CI       guide → quiz → questions → recap → diagram → kata
-                                          └── review at 3 days, 1 week, 1 month, 3 months
- the agent gets better every week       you get better every week
+PIPELINE FOR CODE
+spec → plan → build → review → CI
+the agent gets better every week
+
+PIPELINE FOR YOU
+guide → quiz → recap → kata → review
+you get better every week
 ```
 
 - [The problem](#the-problem)
