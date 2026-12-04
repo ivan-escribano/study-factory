@@ -1,0 +1,1292 @@
+<meta charset="utf-8">
+<title>Software architecture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&family=JetBrains+Mono:wght@400;600&display=swap">
+{{css}}
+
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+    <h1 class="brand-h">Software architecture</h1>
+    <button type="button" class="theme-t" id="theme-t" aria-label="Switch to dark mode"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    </div>
+    <p class="lead">The essentials for deciding how to split a system and how to organize its code. First the code inside (layers, hexagonal, clean, DDD and CQRS), then the system outside (monolith, modular, microservices, events) and finally how to decide. Each card shows how it looks in folders. Examples in TypeScript with Express.</p>
+    <nav class="toc" id="toc" aria-label="Guide index"></nav>
+  </header>
+
+  <section class="chapter" id="c0" aria-labelledby="h-c0">
+    <h2 class="chap-h" id="h-c0">The basics</h2>
+<div class="story">
+<section class="scene" id="e0">
+    <span class="num" aria-hidden="true">1</span>
+    <h3>What software architecture is</h3>
+    <div class="trio">
+      <div><h4>What it is</h4><p>The decisions in a system that are <b>hardest to change later</b>: which pieces it is split into, how they communicate and who is allowed to depend on whom.</p></div>
+      <div><h4>What it is for</h4><p>So that adding something new is still cheap a year from now, and so that a change in one part does not break another part that has nothing to do with it.</p></div>
+      <div><h4>What problem it solves</h4><p>Code that grows without shape ends up as a ball where everything touches everything. Each change costs more than the last and nobody dares to touch anything.</p></div>
+    </div>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Architecture and design talk about the same thing at different scales. <b>Architecture</b> is the macro, expensive-to-change part: whether you split into microservices, whether the logic depends on the database. <b>Design</b> is the micro, cheap part: what a class is called, whether a function takes two parameters or three.</p>
+        <p>There are <b>two levels</b> of decision, and you choose them separately:</p>
+        <ul>
+          <li><b>System:</b> how you deploy the pieces and how they talk to each other. Monolith, modular monolith, microservices, events.</li>
+          <li><b>Code:</b> how you organize the code inside each piece. Layers, hexagonal, clean.</li>
+        </ul>
+        <p>They combine freely: a monolith with hexagonal is valid, and so are microservices with layers.</p>
+        <p>Every architecture wins on some <b>quality attributes</b> and pays on others: maintainability (changing without fear), testability (testing without setting everything up), scalability (growing by parts), performance and simplicity. There is no perfect architecture, only the one that fits your team and your problem.</p>
+        <p class="acc-key">Ask yourself: which decision in this project would be hardest to undo a year from now? That is architecture. Write it down and justify it.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 200" role="img" aria-labelledby="d0-t d0-d" font-family="Inter, system-ui, sans-serif"><title id="d0-t">The two levels of architecture</title><desc id="d0-d">On the left, the system: four pieces that get deployed. On the right, the code of one of them, orders, organized inside as entry, use cases and domain.</desc><defs><marker id="m-d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="10" width="360" height="180" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="22" y="28" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">SYSTEM: HOW IT IS DEPLOYED</text><rect x="30" y="50" width="150" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="44" y="72" fill="currentColor" font-size="13" font-weight="600">Users</text><text x="44" y="89" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">one deployment</text><rect x="200" y="50" width="150" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="214" y="72" fill="currentColor" font-size="13" font-weight="600">Orders</text><text x="214" y="89" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">one deployment</text><rect x="30" y="120" width="150" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="44" y="142" fill="currentColor" font-size="13" font-weight="600">Payments</text><text x="44" y="159" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">one deployment</text><rect x="200" y="120" width="150" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="214" y="142" fill="currentColor" font-size="13" font-weight="600">Emails</text><text x="214" y="159" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">one deployment</text><path d="M350 76 L430 76" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d0)"/><rect x="353" y="58" width="74" height="15" style="fill:var(--canvas)"/><text x="390" y="69" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">INSIDE</text><rect x="430" y="10" width="320" height="180" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="442" y="28" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">CODE: HOW IT IS ORGANIZED</text><rect x="450" y="40" width="280" height="42" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="464" y="62" fill="currentColor" font-size="13" font-weight="600">Entry: controllers</text><rect x="450" y="92" width="280" height="42" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="464" y="114" fill="currentColor" font-size="13" font-weight="600">Use cases</text><rect x="450" y="144" width="280" height="38" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="464" y="166" fill="currentColor" font-size="13" font-weight="600">Domain: the rules</text></svg>
+      <figcaption class="note soft">Start with the ochre box: it is one piece of the system, and on the right you see how its code is organized inside.</figcaption>
+    </figure>
+    <p class="caption note">The typical mistake is mixing the two levels: thinking that hexagonal and microservices compete. One answers how you deploy and the other how you arrange the code.</p>
+    <details class="acc">
+      <summary><span>An analogy</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Think of a city.</p>
+        <ul>
+          <li><b>Urban planning</b> decides where the neighborhoods and streets go and where the subway runs. Changing it later is hugely expensive.</li>
+          <li><b>The layout of each house</b> decides where the kitchen goes and where the bathroom goes. You can remodel it, but it is better to think it through first.</li>
+          <li><b>The decoration</b> gets changed on a Saturday afternoon.</li>
+        </ul>
+        <p class="acc-key">Urban planning = system architecture. House layout = code architecture. Decoration = design.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-quality-attribute">Quality attribute</a><a class="rel" href="#t-coupling">Coupling</a></footer>
+</section>
+</div>
+  </section>
+
+  <section class="chapter" id="c1" aria-labelledby="h-c1">
+    <h2 class="chap-h" id="h-c1">The code: how it is organized inside</h2>
+<div class="story">
+<section class="scene" id="e1">
+    <span class="num" aria-hidden="true">1</span>
+    <h3>Layered architecture</h3>
+    <p class="caption">You split the code into <strong>stacked layers</strong>: the controller receives the request, the service applies the rules and the repository talks to the database. Each layer <strong>only calls the one below</strong>. It is the one you already use in Express.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Each layer has one job and nothing else:</p>
+        <ul>
+          <li><b>Presentation</b> (controllers, routes): reads <code>req</code>, validates the shape of the data and returns <code>res</code>. It decides nothing about the business.</li>
+          <li><b>Business</b> (services): the rules. "A completed task cannot be completed again".</li>
+          <li><b>Data</b> (repositories): the SQL or the Mongo queries.</li>
+        </ul>
+        <p>The problem is in the middle arrow: <b>the service depends on the repository</b>, and the repository knows Postgres. If you change database, or you want to test the service without a database, you have to touch the business code.</p>
+        <p>When to use it:</p>
+        <ul>
+          <li><b>Yes:</b> CRUDs, MVPs, internal dashboards. Apps where almost everything is reading and saving.</li>
+          <li><b>No:</b> complex business logic that you want to test on its own and protect from technical changes.</li>
+        </ul>
+        <p class="acc-key">A sign it is falling short: your service tests need a running database.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 300" role="img" aria-labelledby="d1-t d1-d" font-family="Inter, system-ui, sans-serif"><title id="d1-t">Layered architecture</title><desc id="d1-d">Four boxes stacked vertically: controller, service, repository and database. Each one calls the one below. The service depends on the repository, which knows Postgres.</desc><defs><marker id="m-d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="230" y="10" width="300" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="244" y="32" fill="currentColor" font-size="13" font-weight="600">Controller</text><text x="244" y="49" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">reads the HTTP request</text><text x="210" y="38" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="end" style="fill:var(--muted)">PRESENTATION</text><rect x="230" y="88" width="300" height="48" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="244" y="110" fill="currentColor" font-size="13" font-weight="600">Service</text><text x="244" y="127" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">the business rules</text><text x="210" y="116" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="end" style="fill:var(--muted)">BUSINESS</text><rect x="230" y="166" width="300" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="244" y="188" fill="currentColor" font-size="13" font-weight="600">Repository</text><text x="244" y="205" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">the Postgres SQL</text><text x="210" y="194" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="end" style="fill:var(--muted)">DATA</text><rect x="230" y="244" width="300" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="244" y="266" fill="currentColor" font-size="13" font-weight="600">Database</text><text x="244" y="283" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">Postgres</text><text x="210" y="272" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="end" style="fill:var(--muted)"></text><path d="M380 58 L380 88" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d1)"/><path d="M380 136 L380 166" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d1)"/><rect x="314" y="143" width="132" height="15" style="fill:var(--canvas)"/><text x="380" y="154" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">DEPENDS ON POSTGRES</text><path d="M380 214 L380 244" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d1)"/><text x="550" y="38" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">ONLY TALKS TO THE ONE BELOW</text></svg>
+      <figcaption class="note soft">Look at the arrow leaving the ochre box: the business depends on the database. The next cards flip it around.</figcaption>
+    </figure>
+    <details class="acc">
+      <summary><span>How it looks in folders</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <div class="win"><div class="wbar" data-lang="txt"><b>Layers in Express</b></div><pre class="code" data-hl>src/
+├── routes/
+│   └── task.routes.ts
+├── controllers/
+│   └── task.controller.ts   <span class="cm"># reads req, calls the service</span>
+├── services/
+│   └── <mark>task.service.ts</mark>      <span class="cm"># business rules</span>
+├── repositories/
+│   └── task.repository.ts   <span class="cm"># Postgres SQL</span>
+└── app.ts</pre></div>
+        <p class="acc-key">Folders are split by <b>type of piece</b>. To touch "tasks" you open four folders: when the project grows, that is the first sign it is falling short.</p>
+      </div>
+    </details>
+    <p class="caption note">MVC, MVP and MVVM are not alternatives to this: they live inside the presentation layer. MVC organizes controllers and views; it says nothing about how you talk to the database.</p>
+    <details class="acc">
+      <summary><span>A real example</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>A tasks API in Express with layers, and the team decides to move from Postgres to Mongo.</p>
+        <ul>
+          <li>The controller does not change.</li>
+          <li>The repository gets rewritten, as expected.</li>
+          <li>But the service <b>also changes</b>: it used Postgres types, caught SQL errors and set up transactions with its client.</li>
+        </ul>
+        <p>The change that looked "repository only" touches the business layer, and its tests with it.</p>
+        <p class="acc-key">With layers, dependencies go all the way down to the database. Whatever changes at the bottom can rise up to the business.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-layer">Layer</a></footer>
+</section>
+<div class="between"><svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0V20M3 15L8 21L13 15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>If the business depends on the database, the arrow has to be flipped</div>
+<section class="scene" id="e2">
+    <span class="num" aria-hidden="true">2</span>
+    <h3>The dependency rule</h3>
+    <p class="caption">Instead of the business importing the database, the business defines <strong>an interface with what it needs</strong> and the database fulfills it. The arrow <strong>flips</strong>: now the infrastructure depends on the business.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>It is the <b>D in SOLID</b> (dependency inversion) applied to the whole application, not to a single class.</p>
+        <ul>
+          <li>The service declares <code>TaskRepository</code> with the methods it uses: <code>findById</code>, <code>save</code>.</li>
+          <li>That interface lives <b>in the business folder</b>, not in the database one.</li>
+          <li><code>PostgresTaskRepo</code> implements it. Tomorrow there can be a <code>MongoTaskRepo</code> or an <code>InMemoryTaskRepo</code> for the tests.</li>
+        </ul>
+        <p>Someone has to decide which implementation is used. That place is the <b>composition root</b>: normally <code>main.ts</code>, which creates the concrete repository and passes it to the service through the constructor. It is the only file that knows all the pieces.</p>
+        <p>The rule to know whether it is right: <b>the business code does not have a single import of Express, Postgres, Mongo or Stripe</b>.</p>
+        <p class="acc-key">Look at your service's imports. If any of them points to <code>infra/</code>, <code>db/</code> or a database library, the arrow goes the wrong way.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 200" role="img" aria-labelledby="d2-t d2-d" font-family="Inter, system-ui, sans-serif"><title id="d2-t">Flipping the arrow</title><desc id="d2-d">Before, the service imports the Postgres repository. After, the service uses an interface that it defines itself, and the Postgres repository implements it: the arrow points toward the business.</desc><defs><marker id="m-d2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><text x="20" y="22" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">BEFORE</text><rect x="20" y="40" width="150" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="34" y="62" fill="currentColor" font-size="13" font-weight="600">TaskService</text><text x="34" y="79" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">business</text><rect x="200" y="40" width="150" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="214" y="62" fill="currentColor" font-size="13" font-weight="600">PostgresRepo</text><text x="214" y="79" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">infrastructure</text><path d="M170 66 L200 66" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d2)"/><text x="185" y="112" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">IMPORTS</text><text x="410" y="22" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">AFTER</text><rect x="410" y="40" width="150" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="424" y="62" fill="currentColor" font-size="13" font-weight="600">TaskService</text><text x="424" y="79" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">business</text><rect x="590" y="40" width="160" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="604" y="62" fill="currentColor" font-size="13" font-weight="600">TaskRepository</text><text x="604" y="79" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">business interface</text><rect x="590" y="130" width="160" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="604" y="152" fill="currentColor" font-size="13" font-weight="600">PostgresRepo</text><text x="604" y="169" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">infrastructure</text><path d="M560 66 L590 66" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d2)"/><path d="M670 130 L670 92" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d2)"/><rect x="633" y="104" width="74" height="15" style="fill:var(--canvas)"/><text x="670" y="115" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">IMPLEMENTS</text></svg>
+      <figcaption class="note soft">Compare the two arrows around PostgresRepo: on the left one arrives at it, on the right one leaves it toward the ochre interface.</figcaption>
+    </figure>
+    <div class="screens">
+      <div class="win"><div class="wbar" data-lang="ts"><b>Before</b>, the service creates the repo</div><pre class="code">import { PostgresTaskRepo }
+  from "../db/postgres";
+
+export class TaskService {
+  private repo =
+    <mark>new PostgresTaskRepo()</mark>;
+}
+<span class="cm">// the business knows Postgres</span></pre></div>
+      <div class="win"><div class="wbar" data-lang="ts"><b>After</b>, it receives an interface</div><pre class="code">export interface TaskRepository {
+  findById(id: string): Promise&lt;Task&gt;;
+  save(task: Task): Promise&lt;void&gt;;
+}
+
+export class TaskService {
+  constructor(
+    <mark>private repo: TaskRepository</mark>,
+  ) {}
+}</pre></div>
+    </div>
+    <p class="caption note">Inverting the dependency does not mean "putting interfaces on everything". You only need it at the borders with things that change or that you do not control: database, payments, email, other APIs.</p>
+    <details class="acc">
+      <summary><span>An analogy</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Think of a wall outlet.</p>
+        <ul>
+          <li>The wall defines the shape of the outlet: two holes, 230 V.</li>
+          <li>Any appliance that matches that shape works: the lamp, the charger, the toaster.</li>
+          <li>The wall does not know which appliance you will plug in, and you do not have to tear down the wall to change the lamp.</li>
+        </ul>
+        <p class="acc-key">The wall = the business. The shape of the outlet = the interface. The appliance = the Postgres or Mongo adapter. Whoever plugs it in = <code>main.ts</code>.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-dependency-inversion">Dependency inversion</a><a class="rel" href="#t-composition-root">Composition root</a></footer>
+</section>
+<div class="between"><svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0V20M3 15L8 21L13 15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>With the arrow inverted at every border, the business ends up in the center</div>
+<section class="scene" id="e3">
+    <span class="num" aria-hidden="true">3</span>
+    <h3>Hexagonal: ports and adapters</h3>
+    <p class="caption">The business lives in a <strong>core</strong> that knows nothing about the outside. It communicates through <strong>ports</strong> (interfaces it defines itself) and the outside connects with <strong>adapters</strong> that fulfill them. It is the previous card taken to the whole application.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>It was proposed by Alistair Cockburn in 2005, and he himself prefers the name <b>ports and adapters</b>: the hexagon is just a drawing with room for several sides.</p>
+        <p>There are two kinds of port:</p>
+        <ul>
+          <li><b>Inbound</b> (driving): what the app offers. A use case like <code>CompleteTask</code>. It is called by the REST controller, a CLI, a queue consumer or a test.</li>
+          <li><b>Outbound</b> (driven): what the app needs. <code>TaskRepository</code>, <code>PaymentPort</code>. They are fulfilled by Postgres, Stripe or a fake.</li>
+        </ul>
+        <p>Cockburn's acid test: <b>does your app work without a UI and without a database?</b> In hexagonal it does, because the tests are the first adapter: they call the inbound port and use an in-memory repository.</p>
+        <p>What you gain: you swap Express for another framework, or Postgres for Mongo, touching only one adapter. What you pay: more files and interfaces than with layers.</p>
+        <p>To separate what belongs to the core from what is outside, use the <b>paper test</b>: if the rule would still exist at a ticket office run with pen and paper ("a sold seat cannot be booked"), it belongs to the core. If it needs a machine (network, disk, clock, a framework), it is an adapter.</p>
+        <p class="acc-key">Who calls whom? If they call your app, it is inbound; if your app calls them, it is outbound. And ask yourself: can I run this use case in a test without starting Express or a database? If not, the core has something from the outside in it.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 230" role="img" aria-labelledby="d3-t d3-d" font-family="Inter, system-ui, sans-serif"><title id="d3-t">Hexagonal: ports and adapters</title><desc id="d3-d">On the left, the inbound adapters (Express controller and tests) call the inbound port. Inside the core, the use case uses the entity and asks the outbound port for what it needs. On the right, Postgres and Stripe are outbound adapters that fulfill that port. All arrows point into the core.</desc><defs><marker id="m-d3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><text x="10" y="22" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">INBOUND: THEY CALL YOU</text><rect x="10" y="40" width="140" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="62" fill="currentColor" font-size="13" font-weight="600">Controller</text><text x="24" y="79" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">Express</text><rect x="10" y="130" width="140" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="152" fill="currentColor" font-size="13" font-weight="600">Tests</text><text x="24" y="169" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">first user</text><rect x="190" y="20" width="380" height="196" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="202" y="38" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">CORE</text><rect x="205" y="56" width="105" height="56" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="219" y="78" fill="currentColor" font-size="13" font-weight="600">Port</text><text x="219" y="95" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">inbound</text><rect x="325" y="56" width="110" height="56" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="339" y="78" fill="currentColor" font-size="13" font-weight="600">Use case</text><text x="339" y="95" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">CompleteTask</text><rect x="450" y="56" width="110" height="56" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="464" y="78" fill="currentColor" font-size="13" font-weight="600">Port</text><text x="464" y="95" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">outbound</text><rect x="325" y="146" width="110" height="56" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="339" y="168" fill="currentColor" font-size="13" font-weight="600">Entity</text><text x="339" y="185" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">Task</text><text x="610" y="22" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">OUTBOUND: YOU USE THEM</text><rect x="610" y="40" width="140" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="624" y="62" fill="currentColor" font-size="13" font-weight="600">Postgres</text><text x="624" y="79" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">adapter</text><rect x="610" y="130" width="140" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="624" y="152" fill="currentColor" font-size="13" font-weight="600">Stripe</text><text x="624" y="169" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">adapter</text><path d="M150 66 L178 66 L178 76 L205 76" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d3)"/><path d="M150 156 L178 156 L178 96 L205 96" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d3)"/><path d="M310 84 L325 84" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d3)"/><path d="M435 84 L450 84" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d3)"/><path d="M380 112 L380 146" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d3)"/><path d="M610 66 L585 66 L585 76 L560 76" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d3)"/><path d="M610 156 L585 156 L585 96 L560 96" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d3)"/></svg>
+      <figcaption class="note soft">Read from left to right: the controller calls the inbound port, the use case uses the entity (in ochre) and asks the outbound port for what it needs. All arrows point into the core.</figcaption>
+    </figure>
+    <div class="fig"><table class="acc-table">
+      <tr><th>Piece</th><th>What it is</th><th>Example</th></tr>
+      <tr><td>Inbound port</td><td>What the core <b>offers</b></td><td><code>CompleteTask.run(id)</code></td></tr>
+      <tr><td>Inbound adapter</td><td>Translates from outside to inside and calls the port</td><td>Express controller: <code>req.params</code> → <code>run()</code></td></tr>
+      <tr><td>Core</td><td>Entities and use cases</td><td><code>Task</code>, <code>CompleteTask</code></td></tr>
+      <tr><td>Outbound port</td><td>What the core <b>needs</b></td><td><code>interface TaskRepository</code></td></tr>
+      <tr><td>Outbound adapter</td><td>Fulfills it with a technology</td><td><code>PostgresTaskRepository</code></td></tr>
+    </table></div>
+    <details class="acc">
+      <summary><span>How it looks in folders</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <div class="win"><div class="wbar" data-lang="txt"><b>Hexagonal</b></div><pre class="code" data-hl>src/
+├── domain/
+│   ├── task.ts                  <span class="cm"># entity and rules</span>
+│   └── ports/
+│       ├── <mark>task.repository.ts</mark>   <span class="cm"># outbound port</span>
+│       └── payment.port.ts
+├── application/
+│   └── complete-task.ts         <span class="cm"># inbound port</span>
+├── adapters/
+│   ├── in/
+│   │   └── task.controller.ts   <span class="cm"># Express</span>
+│   └── out/
+│       ├── <mark>postgres-task.repo.ts</mark>
+│       └── stripe-payment.ts
+└── main.ts                      <span class="cm"># wires everything together</span></pre></div>
+        <p class="acc-key">The ports are inside <code>domain/</code>; their implementations, in <code>adapters/out/</code>. Whatever is inside <code>domain/</code> and <code>application/</code> imports nothing from <code>adapters/</code>.</p>
+      </div>
+    </details>
+    <p class="caption note">Adapters always live outside the core. If your controller has business rules, or your entity has ORM decorators, the core already knows the outside.</p>
+    <details class="acc">
+      <summary><span>A real example</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>An app charges with Stripe and the business decides to add PayPal.</p>
+        <ul>
+          <li>With layers, the orders service calls the Stripe library: adding PayPal means filling the service with <code>if</code>s.</li>
+          <li>With hexagonal, the core has a <code>PaymentPort</code> with <code>charge(amount)</code>. You add a <code>PaypalPaymentAdapter</code> and choose which one to use in <code>main.ts</code>.</li>
+          <li>The order tests do not change: they use a <code>FakePayment</code> that always says yes, or always fails.</li>
+        </ul>
+        <p class="acc-key">A new provider is a new adapter, not a change in the business.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-port">Port</a><a class="rel" href="#t-adapter">Adapter</a></footer>
+</section>
+<div class="between"><svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0V20M3 15L8 21L13 15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>The same idea has other names, and it pays to recognize them</div>
+<section class="scene" id="e4">
+    <span class="num" aria-hidden="true">4</span>
+    <h3>Clean and its family</h3>
+    <p class="caption">Clean Architecture draws the same idea in <strong>circles</strong>: entities in the center, use cases around them, then adapters and, outside, the frameworks. There is one rule: <strong>dependencies only point inward</strong>. Hexagonal, Onion and Clean are cousins.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Robert C. Martin published it in 2012, combining Hexagonal (2005) and Onion (2008). The rings, from the inside out:</p>
+        <ul>
+          <li><b>Entities:</b> the business rules that always hold. The most stable part. "A completed task does not go back to pending".</li>
+          <li><b>Use cases:</b> what this application does. One use case per class: <code>CreateTask</code>, <code>CompleteTask</code>. They coordinate: they look things up, call the entity, save.</li>
+          <li><b>Adapters:</b> translators. Controllers, presenters, DTOs, concrete repositories.</li>
+          <li><b>Frameworks and drivers:</b> Express, Postgres. The easiest to replace, because nobody on the inside knows them.</li>
+        </ul>
+        <p>The difference between entity and use case is key: the entity knows <b>how</b> its data changes (<code>task.complete()</code>); the use case knows <b>where</b> to find it and <b>when</b> to save it. Without the use case, the entity's change stays in memory and gets lost.</p>
+        <p>In practice, teams mix names from all three. What matters is what they share: <b>the domain in the center and dependency inversion</b>.</p>
+        <p class="acc-key">Do not argue about whether it is hexagonal or clean. Check the rule: does anything on the inside import anything from the outside?</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 230" role="img" aria-labelledby="d4-t d4-d" font-family="Inter, system-ui, sans-serif"><title id="d4-t">The circles of Clean Architecture</title><desc id="d4-d">Four rings: frameworks and drivers outside, then adapters, then use cases and entities at the center. An arrow crosses the rings from the outside toward the center: dependencies point inward.</desc><defs><marker id="m-d4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="10" width="740" height="210" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="22" y="28" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">FRAMEWORKS AND DRIVERS: EXPRESS, POSTGRES</text><rect x="40" y="40" width="680" height="160" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="52" y="58" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">ADAPTERS: CONTROLLERS, REPOS</text><rect x="70" y="70" width="620" height="100" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="82" y="88" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">USE CASES: COMPLETETASK</text><rect x="90" y="98" width="160" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="104" y="120" fill="currentColor" font-size="13" font-weight="600">Entities</text><text x="104" y="137" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">Task, its rules</text><path d="M735 124 L252 124" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d4)"/><rect x="357" y="116" width="247" height="15" style="fill:var(--canvas)"/><text x="480" y="127" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">DEPENDENCIES POINT INWARD</text></svg>
+      <figcaption class="note soft">Follow the arrow from the outside to the ochre box: nothing in the center knows Express exists.</figcaption>
+    </figure>
+    <div class="fig"><table class="acc-table">
+      <tr><th>Hexagonal (2005)</th><th>Onion (2008)</th><th>Clean (2012)</th></tr>
+      <tr><td>Core</td><td>Domain model</td><td>Entities</td></tr>
+      <tr><td>(does not separate it)</td><td>Application services</td><td>Use cases</td></tr>
+      <tr><td>Ports</td><td>Interfaces</td><td>Interfaces</td></tr>
+      <tr><td>Adapters</td><td>Infrastructure</td><td>Adapters and frameworks</td></tr>
+    </table></div>
+    <details class="acc">
+      <summary><span>How it looks in folders</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <div class="win"><div class="wbar" data-lang="txt"><b>Clean in a tasks API</b></div><pre class="code" data-hl>src/
+├── domain/
+│   ├── task.entity.ts           <span class="cm"># 0 imports from outside</span>
+│   └── task.repository.ts       <span class="cm"># the interface</span>
+├── application/
+│   ├── create-task.ts           <span class="cm"># one use case per file</span>
+│   ├── complete-task.ts
+│   └── list-tasks.ts
+├── infrastructure/
+│   ├── in-memory-task.repo.ts
+│   ├── <mark>mongo-task.repo.ts</mark>       <span class="cm"># the new one</span>
+│   └── task.controller.ts
+└── <mark>main.ts</mark>                      <span class="cm"># the only change is here</span></pre></div>
+        <p class="acc-key">Each folder is a ring. <code>domain/</code> imports nothing; <code>application/</code> only imports <code>domain/</code>; <code>infrastructure/</code> can import everything.</p>
+      </div>
+    </details>
+    <p class="caption note">Clean does not force you to have four folders with those names. If your project has <code>domain/</code>, <code>application/</code> and <code>infrastructure/</code> and the dependencies point inward, it complies.</p>
+    <details class="acc">
+      <summary><span>A real example</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>A tasks API with Clean: domain, five use cases and infrastructure with an in-memory repository.</p>
+        <ul>
+          <li>The moment comes to use Mongo. You write <code>MongoTaskRepository</code>, which implements the same interface.</li>
+          <li>In <code>main.ts</code> one line changes: <code>new InMemoryTaskRepository()</code> becomes <code>new MongoTaskRepository(db)</code>.</li>
+          <li>Neither the entities, nor the use cases, nor their tests are touched.</li>
+        </ul>
+        <p class="acc-key">The proof that it is done right: changing the database touches one new file and one line of <code>main.ts</code>.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-use-case">Use case</a><a class="rel" href="#t-dependency-inversion">Dependency inversion</a></footer>
+</section>
+<div class="between"><svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0V20M3 15L8 21L13 15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>With the business in the center, what is left is deciding how to model it inside</div>
+<section class="scene" id="e10">
+    <span class="num" aria-hidden="true">5</span>
+    <h3>DDD: modeling the business</h3>
+    <p class="caption">Domain-Driven Design does not say where the folders go, it says <strong>how to model the business</strong>: talk like the business, split the system into contexts and group the rules into aggregates. It lives <strong>inside the core</strong> of hexagonal or Clean.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Eric Evans published it in 2003 in the book <i>Domain-Driven Design</i>. It has two halves:</p>
+        <ul>
+          <li><b>Strategic</b>: how you split the business. <b>Bounded contexts</b> (borders where each word means only one thing) and <b>ubiquitous language</b> (the same words in the meeting and in the code).</li>
+          <li><b>Tactical</b>: the code pieces inside each context.</li>
+        </ul>
+        <table class="acc-table">
+          <tr><th>Piece</th><th>What it is</th><th>Example</th></tr>
+          <tr><td>Entity</td><td>Has an identity and changes over time</td><td>Order 42</td></tr>
+          <tr><td>Value object</td><td>Defined by its values; no id and immutable</td><td><code>Money(19.99, "EUR")</code></td></tr>
+          <tr><td>Aggregate</td><td>A group that changes together, with a root that is its only door</td><td><code>Order</code> and its lines</td></tr>
+          <tr><td>Repository</td><td>Loads and saves a whole aggregate</td><td><code>OrderRepository</code></td></tr>
+          <tr><td>Domain event</td><td>Something that happened in the business, in the past tense</td><td><code>OrderPaid</code></td></tr>
+          <tr><td>Domain service</td><td>A rule that belongs to no entity</td><td>Transfer between two accounts</td></tr>
+        </table>
+        <p>The rules of an aggregate: from outside you only touch the root, it is saved whole in one transaction, and aggregates reference each other <b>by id</b>, not by object.</p>
+        <p class="acc-key">Hexagonal and Clean say <b>where</b> the business goes; DDD says <b>what it looks like inside</b>. They are used together, but they answer different questions.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 230" role="img" aria-labelledby="d10-t d10-d" font-family="Inter, system-ui, sans-serif"><title id="d10-t">An aggregate in DDD</title><desc id="d10-d">The Order aggregate groups the Order root, an internal OrderLine entity and a Money value object. Outside, OrderRepository loads and saves the whole aggregate, and the root publishes the OrderPaid event.</desc><defs><marker id="m-d10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="20" width="440" height="196" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="22" y="38" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">ORDER AGGREGATE: CHANGES TOGETHER</text><rect x="30" y="50" width="180" height="62" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="44" y="72" fill="currentColor" font-size="13" font-weight="600">Order</text><text x="44" y="89" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">root: entity with id</text><rect x="250" y="50" width="180" height="62" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="264" y="72" fill="currentColor" font-size="13" font-weight="600">OrderLine</text><text x="264" y="89" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">internal entity</text><rect x="250" y="140" width="180" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="264" y="162" fill="currentColor" font-size="13" font-weight="600">Money</text><text x="264" y="179" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">value object</text><rect x="520" y="50" width="230" height="62" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="534" y="72" fill="currentColor" font-size="13" font-weight="600">OrderRepository</text><text x="534" y="89" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">loads and saves the aggregate</text><rect x="520" y="140" width="230" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="534" y="162" fill="currentColor" font-size="13" font-weight="600">OrderPaid</text><text x="534" y="179" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">domain event</text><path d="M210 81 L250 81" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d10)"/><path d="M340 112 L340 140" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d10)"/><path d="M520 81 L452 81" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d10)"/><path d="M120 112 L120 204 L480 204 L480 166 L520 166" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d10)"/><rect x="163" y="196" width="55" height="15" style="fill:var(--canvas)"/><text x="190" y="207" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">PUBLISHES</text></svg>
+      <figcaption class="note soft">Look at the root in ochre: from outside you only touch <code>Order</code>. The lines and the money change through it, the repository saves the whole set and the event announces what happened.</figcaption>
+    </figure>
+    <div class="screens">
+      <div class="win"><div class="wbar" data-lang="ts">Value object</div><pre class="code">class Money {
+  constructor(
+    readonly amount: number,
+    readonly currency: string,
+  ) {}
+  add(o: Money) {
+    <span class="cm">// <mark>returns a new one, does not mutate</mark></span>
+    return new Money(
+      this.amount + o.amount, this.currency);
+  }
+}</pre></div>
+      <div class="win"><div class="wbar" data-lang="ts">Aggregate root</div><pre class="code">class Order {
+  private lines: OrderLine[] = [];
+  private status = "open";
+  constructor(readonly id: string) {}
+
+  addLine(product: string, price: Money) {
+    if (this.status !== "open")
+      throw new OrderClosed(); <span class="cm">// <mark>the root protects</mark></span>
+    this.lines.push(new OrderLine(product, price));
+  }
+}</pre></div>
+    </div>
+    <details class="acc">
+      <summary><span>How it looks in folders</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <div class="win"><div class="wbar" data-lang="txt"><b>DDD by contexts</b></div><pre class="code" data-hl>src/
+├── contexts/
+│   ├── sales/                   <span class="cm"># a bounded context</span>
+│   │   ├── domain/
+│   │   │   ├── <mark>order.aggregate.ts</mark>   <span class="cm"># root and rules</span>
+│   │   │   ├── order-line.ts
+│   │   │   ├── money.vo.ts          <span class="cm"># value object</span>
+│   │   │   ├── order-paid.event.ts
+│   │   │   └── order.repository.ts  <span class="cm"># port</span>
+│   │   ├── application/
+│   │   │   └── pay-order.ts
+│   │   └── infrastructure/
+│   │       └── pg-order.repo.ts
+│   └── shipping/                <span class="cm"># another context</span>
+│       └── domain/
+│           └── <mark>order.ts</mark>         <span class="cm"># another order model</span>
+└── main.ts</pre></div>
+        <p class="acc-key">Each context has its own model. <code>Order</code> in sales has lines and a price; in shipping, an address and a weight. Same name, two classes, and inside each context the layers of hexagonal or Clean.</p>
+      </div>
+    </details>
+    <p class="caption note">The typical mistake is a huge aggregate: if <code>Order</code> contains the customer with their addresses, every change locks everything. Put something in only if it has to change in the same transaction; otherwise, store the <code>customerId</code>.</p>
+    <details class="acc">
+      <summary><span>An analogy</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>A hospital.</p>
+        <ul>
+          <li>"Patient" in the emergency room means symptoms and triage; in billing, insurance and payments. Same name, two models: <b>two contexts</b>.</li>
+          <li>Doctors say "admission", and the code is called <code>Admission</code>, not <code>RecordEntry</code>: <b>ubiquitous language</b>.</li>
+          <li>A test is not added on its own: it is added to the medical record, which checks that the patient is admitted. The record is the <b>aggregate root</b>.</li>
+        </ul>
+        <p class="acc-key">Context = each department with its own vocabulary. Aggregate = the medical record, which you touch whole or not at all. Event = "patient discharged", which notifies billing.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-bounded-context">Bounded context</a><a class="rel" href="#t-ubiquitous-language">Ubiquitous language</a><a class="rel" href="#t-entity">Entity</a><a class="rel" href="#t-value-object">Value object</a><a class="rel" href="#t-aggregate">Aggregate</a><a class="rel" href="#t-domain-event">Domain event</a></footer>
+</section>
+<div class="between"><svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0V20M3 15L8 21L13 15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Of all the pieces of DDD, the aggregate is the hardest one</div>
+<section class="scene" id="e11">
+    <span class="num" aria-hidden="true">6</span>
+    <h3>The aggregate, step by step</h3>
+    <p class="caption">An aggregate is one thing in the business made of <strong>several pieces that have to agree</strong>: an order and its lines. So that nobody breaks its rules, <strong>everything goes through a boss</strong>, the root. Nobody touches a loose piece.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>The business says: "a paid order cannot be changed" and "an order cannot exceed €1,000". Both rules mix the order and its lines.</p>
+        <ul>
+          <li><b>Without an aggregate</b>, any part of the code can load a line and change its quantity. Nobody checks whether the order is paid or what the total is.</li>
+          <li><b>With an aggregate</b>, a line is only changed by asking the order: <code>order.changeQuantity(...)</code>. The order checks its rules and then changes the line.</li>
+          <li>The repository <b>loads and saves the whole order</b>, with its lines, in one transaction. It is never left half changed.</li>
+        </ul>
+        <table class="acc-table">
+          <tr><th>Rule</th><th>Why</th></tr>
+          <tr><td>From outside you only touch the root</td><td>That way nobody skips the checks</td></tr>
+          <tr><td>It is saved whole, in one transaction</td><td>It is never left half changed</td></tr>
+          <tr><td>To another aggregate, only by id</td><td><code>customerId</code>, not the object: you do not drag half the system along</td></tr>
+        </table>
+        <p class="acc-key">To decide what goes inside, ask yourself: is there a rule these pieces must always meet together? Order and lines, yes (the total): inside. Order and customer, no (the customer changes their email without the order knowing): separate, by id.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 220" role="img" aria-labelledby="d11-t d11-d" font-family="Inter, system-ui, sans-serif"><title id="d11-t">Without an aggregate and with an aggregate</title><desc id="d11-d">On the left, the controller and a script change the order lines directly and nobody checks the total. On the right, the controller only talks to Order, the root, which checks the rules and changes the lines.</desc><defs><marker id="m-d11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="20" width="360" height="190" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="22" y="38" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">WITHOUT AGGREGATE</text><rect x="30" y="50" width="120" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="44" y="72" fill="currentColor" font-size="13" font-weight="600">Controller</text><rect x="30" y="130" width="120" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="44" y="152" fill="currentColor" font-size="13" font-weight="600">Script</text><rect x="210" y="50" width="130" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="224" y="72" fill="currentColor" font-size="13" font-weight="600">Line 1</text><rect x="210" y="130" width="130" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="224" y="152" fill="currentColor" font-size="13" font-weight="600">Line 2</text><path d="M150 72 L210 72" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d11)"/><path d="M150 152 L210 152" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d11)"/><text x="190" y="198" style="fill:var(--muted)" font-size="12" text-anchor="middle">nobody checks the total</text><rect x="390" y="20" width="360" height="190" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="402" y="38" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">WITH AGGREGATE</text><rect x="410" y="50" width="120" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="424" y="72" fill="currentColor" font-size="13" font-weight="600">Controller</text><rect x="560" y="46" width="170" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="574" y="68" fill="currentColor" font-size="13" font-weight="600">Order (root)</text><text x="574" y="85" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">checks the rules</text><rect x="560" y="136" width="80" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="574" y="158" fill="currentColor" font-size="13" font-weight="600">Line 1</text><rect x="650" y="136" width="80" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="664" y="158" fill="currentColor" font-size="13" font-weight="600">Line 2</text><path d="M530 72 L560 72" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d11)"/><path d="M600 98 L600 136" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d11)"/><path d="M690 98 L690 136" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d11)"/></svg>
+      <figcaption class="note soft">Compare the two sides: on the left the lines are touched from anywhere; on the right only the root, in ochre, reaches them.</figcaption>
+    </figure>
+    <div class="screens">
+      <div class="win"><div class="wbar" data-lang="ts">Without aggregate</div><pre class="code"><span class="cm">// you touch the line on your own</span>
+const line =
+  await lineRepo.findById("l-7");
+line.quantity = 500;
+<span class="cm">// <mark>nobody checks the total</mark></span>
+<span class="cm">// <mark>or whether it was paid</mark></span>
+await lineRepo.save(line);</pre></div>
+      <div class="win"><div class="wbar" data-lang="ts">With aggregate</div><pre class="code"><span class="cm">// you enter through the root</span>
+const order =
+  await orderRepo.findById("o-42");
+<span class="cm">// inside: paid? over €1,000?</span>
+<mark>order.changeQuantity("l-7", 500);</mark>
+<span class="cm">// saves order + lines, all together</span>
+await orderRepo.save(order);</pre></div>
+    </div>
+    <details class="acc">
+      <summary><span>How it looks in folders</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <div class="win"><div class="wbar" data-lang="txt"><b>An aggregate in folders</b></div><pre class="code" data-hl>sales/domain/order/
+├── <mark>order.ts</mark>              <span class="cm"># the root: the only one exported</span>
+├── order-line.ts         <span class="cm"># only Order creates it</span>
+├── money.vo.ts
+└── order.repository.ts   <span class="cm"># one per aggregate</span>
+                          <span class="cm"># <mark>there is no order-line.repository</mark></span></pre></div>
+        <p class="acc-key">The lines have no repository of their own: if one existed, someone would save them without going through the order.</p>
+      </div>
+    </details>
+    <p class="caption note">The typical mistake is putting in too much. If <code>Order</code> includes the customer, their addresses and their payments, every change loads and locks everything. Smaller aggregates are better.</p>
+    <details class="acc">
+      <summary><span>An analogy</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>A driving school class with 10 seats.</p>
+        <ul>
+          <li>You do not sit in a free chair on your own: you go to the front desk and ask to enroll.</li>
+          <li>The desk checks whether seats are left and whether the course has not ended. If all is well, it adds you to the list.</li>
+          <li>If every student signed up alone, one day there would be 12 people for 10 seats.</li>
+        </ul>
+        <p class="acc-key">The class with its list is the aggregate. The front desk is the root: the only door. "10 seats at most" is the rule it protects.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-aggregate">Aggregate</a><a class="rel" href="#t-entity">Entity</a><a class="rel" href="#t-repository">Repository</a></footer>
+</section>
+<div class="between"><svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0V20M3 15L8 21L13 15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>The aggregate protects writing; to read fast, the other side is separated</div>
+<section class="scene" id="e12">
+    <span class="num" aria-hidden="true">7</span>
+    <h3>CQRS: writing and reading separately</h3>
+    <p class="caption">CQRS splits the application into two sides: <strong>commands</strong> change things and go through the aggregate; <strong>queries</strong> ask and read from a table prepared for reading. An event joins the two sides.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>It comes from an idea by Bertrand Meyer (CQS): a method either changes something or returns something, never both. Greg Young took it to the whole architecture around 2010 under the name CQRS, <i>Command Query Responsibility Segregation</i>.</p>
+        <table class="acc-table">
+          <tr><th>Piece</th><th>What it is</th><th>Example</th></tr>
+          <tr><td>Command</td><td>The intent, in the imperative. Only data</td><td><code>PayOrderCommand</code></td></tr>
+          <tr><td>Command handler</td><td>The use case: loads, calls the aggregate, saves</td><td><code>PayOrderHandler</code></td></tr>
+          <tr><td>Aggregate</td><td>The rules. Decides and records what happened</td><td><code>order.pay()</code></td></tr>
+          <tr><td>Domain event</td><td>What happened, in the past tense</td><td><code>OrderPaid</code></td></tr>
+          <tr><td>Projection</td><td>Listens to events and updates the read model</td><td><code>OrderPaidProjection</code></td></tr>
+          <tr><td>Read model</td><td>Data already assembled for reading, no rules</td><td><code>orders_list</code> table</td></tr>
+          <tr><td>Query</td><td>The question. Only data</td><td><code>GetOrdersQuery</code></td></tr>
+          <tr><td>Query handler</td><td>Reads the read model and returns. Never changes anything</td><td><code>GetOrdersHandler</code></td></tr>
+        </table>
+        <p>The journey of a payment: the controller creates <code>PayOrderCommand</code>; the handler loads the order, calls <code>order.pay()</code>, saves it and publishes <code>OrderPaid</code>; the projection receives it and updates <code>orders_list</code>. When someone asks for the list, the query handler runs a <code>SELECT</code> on that table, with no aggregate and no joins.</p>
+        <p>Why separate them: writing needs rules and consistency; reading needs speed and data ready for the screen. Separated, each side is optimized on its own.</p>
+        <p class="acc-key">A command changes things and goes through the aggregate. A query asks and goes straight to the read model. If a query handler changes something, or a command returns the whole list, the sides have been mixed.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 260" role="img" aria-labelledby="d12-t d12-d" font-family="Inter, system-ui, sans-serif"><title id="d12-t">CQRS: writing and reading separated</title><desc id="d12-d">At the top, writing: the command goes to its handler, which uses the aggregate and saves it in the write database. The aggregate emits an event that reaches the projection. At the bottom, reading: the query goes to its handler, which reads the read model, a flat table that the projection keeps up to date.</desc><defs><marker id="m-d12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="20" width="740" height="110" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="22" y="38" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">WRITING: COMMANDS</text><rect x="30" y="50" width="130" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="44" y="72" fill="currentColor" font-size="13" font-weight="600">Command</text><text x="44" y="89" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">PayOrder</text><rect x="200" y="50" width="130" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="214" y="72" fill="currentColor" font-size="13" font-weight="600">Handler</text><text x="214" y="89" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">use case</text><rect x="370" y="50" width="130" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="384" y="72" fill="currentColor" font-size="13" font-weight="600">Aggregate</text><text x="384" y="89" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">rules</text><rect x="590" y="50" width="140" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="604" y="72" fill="currentColor" font-size="13" font-weight="600">Write DB</text><text x="604" y="89" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">orders</text><path d="M160 76 L200 76" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d12)"/><path d="M330 76 L370 76" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d12)"/><path d="M500 76 L590 76" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d12)"/><rect x="511" y="68" width="68" height="15" style="fill:var(--canvas)"/><text x="545" y="79" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">SAVES</text><rect x="10" y="160" width="740" height="92" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="22" y="178" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">READING: QUERIES</text><rect x="30" y="186" width="130" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="44" y="208" fill="currentColor" font-size="13" font-weight="600">Query</text><text x="44" y="225" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">GetOrders</text><rect x="200" y="186" width="130" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="214" y="208" fill="currentColor" font-size="13" font-weight="600">Query handler</text><text x="214" y="225" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">read only</text><rect x="370" y="186" width="130" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="384" y="208" fill="currentColor" font-size="13" font-weight="600">Read model</text><text x="384" y="225" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">flat table</text><rect x="590" y="186" width="140" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="604" y="208" fill="currentColor" font-size="13" font-weight="600">Projection</text><text x="604" y="225" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">listens to events</text><path d="M160 212 L200 212" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d12)"/><path d="M330 212 L370 212" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d12)"/><path d="M590 212 L500 212" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d12)"/><rect x="511" y="204" width="68" height="15" style="fill:var(--canvas)"/><text x="545" y="215" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">UPDATES</text><path d="M435 102 L435 145 L660 145 L660 186" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d12)"/><rect x="514" y="137" width="68" height="15" style="fill:var(--canvas)"/><text x="548" y="148" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">ORDERPAID</text></svg>
+      <figcaption class="note soft">Follow the event arrow: it leaves the aggregate (top, in ochre) and reaches the projection, which keeps the read model up to date (bottom, in ochre).</figcaption>
+    </figure>
+    <div class="screens">
+      <div class="win"><div class="wbar" data-lang="ts">Command handler</div><pre class="code">class PayOrderHandler {
+  async execute(cmd: PayOrderCommand) {
+    const order = await this.orders
+      .findById(cmd.orderId);
+    order.pay(cmd.amount); <span class="cm">// <mark>rules</mark></span>
+    await this.orders.save(order);
+    this.events.publish(order.pullEvents());
+  }
+}</pre></div>
+      <div class="win"><div class="wbar" data-lang="ts">Query handler</div><pre class="code">class GetOrdersHandler {
+  execute(q: GetOrdersQuery) {
+    <span class="cm">// <mark>no aggregate, no rules</mark></span>
+    return this.db.query(
+      "SELECT id, total, status " +
+      "FROM orders_list " +
+      "WHERE customer_id = $1",
+      [q.customerId]);
+  }
+}</pre></div>
+    </div>
+    <details class="acc">
+      <summary><span>How it looks in folders</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <div class="win"><div class="wbar" data-lang="txt"><b>CQRS in a module</b></div><pre class="code" data-hl>src/orders/
+├── domain/
+│   ├── order.aggregate.ts        <span class="cm"># rules</span>
+│   ├── events/order-paid.event.ts
+│   └── order.repository.ts       <span class="cm"># port</span>
+├── application/
+│   ├── commands/
+│   │   ├── pay-order.command.ts
+│   │   └── <mark>pay-order.handler.ts</mark>  <span class="cm"># use case</span>
+│   ├── queries/
+│   │   ├── get-orders.query.ts
+│   │   └── <mark>get-orders.handler.ts</mark> # read only
+│   └── projections/
+│       └── order-paid.projection.ts
+└── infrastructure/
+    ├── pg-order.repository.ts
+    └── orders.controller.ts</pre></div>
+        <p class="acc-key">The two sides show in <code>application/</code>: <code>commands/</code> uses the domain, <code>queries/</code> does not touch it. <code>projections/</code> is the bridge between them.</p>
+      </div>
+    </details>
+    <p class="caption note">The price is <b>eventual consistency</b>: between saving the payment and updating the list, a few milliseconds pass in which the list still says "pending". And CQRS does not force you to have two databases: they can be different tables in the same one. For a CRUD with no rules, it is overkill.</p>
+    <details class="acc">
+      <summary><span>An analogy</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>A restaurant.</p>
+        <ul>
+          <li>Orders go to the kitchen, where the chef applies the rules: if there is no fish left, the dish does not go out.</li>
+          <li>When a dish runs out, the kitchen says so and a waiter crosses it off the board at the entrance.</li>
+          <li>Customers read the board, quickly and without bothering the kitchen. Sometimes it is a few seconds behind.</li>
+        </ul>
+        <p class="acc-key">Order ticket = command. Kitchen and chef = handler and aggregate. The announcement = the event. The waiter = the projection. The board = the read model. The seconds of delay = eventual consistency.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-command">Command</a><a class="rel" href="#t-query">Query</a><a class="rel" href="#t-projection">Projection</a><a class="rel" href="#t-read-model">Read model</a><a class="rel" href="#t-eventual-consistency">Eventual consistency</a></footer>
+</section>
+</div>
+  </section>
+
+  <section class="chapter" id="c2" aria-labelledby="h-c2">
+    <h2 class="chap-h" id="h-c2">The system: how it is deployed</h2>
+<div class="story">
+<section class="scene" id="e5">
+    <span class="num" aria-hidden="true">8</span>
+    <h3>Monolith</h3>
+    <p class="caption">The whole application is built and deployed <strong>as a single piece</strong>, with one database. It is simple to develop, test and debug, and it is <strong>the recommended starting point</strong>.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Martin Fowler sums it up in his article <i>Monolith First</i>: almost all the microservice systems that turned out well started as a monolith that grew too big, and almost all the ones that started with microservices from scratch ended badly.</p>
+        <p>What it gives you:</p>
+        <ul>
+          <li><b>A call is a function call</b>: no network, no latency, no partial failures.</li>
+          <li><b>One transaction</b> covers everything: creating the order and subtracting the stock happen together or not at all.</li>
+          <li><b>One deployment, one log, one debugger.</b></li>
+        </ul>
+        <p>The problem is not the monolith, it is the <b>badly made monolith</b>, the "big ball of mud": the orders service imports the users repository, the users service imports the orders one, and you can no longer touch one without breaking the other.</p>
+        <p class="acc-key">A healthy monolith has boundaries inside, even if it is deployed whole. The next panel is about that.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 190" role="img" aria-labelledby="d5-t d5-d" font-family="Inter, system-ui, sans-serif"><title id="d5-t">Monolith</title><desc id="d5-d">A single deployment with four parts inside: orders, users, payments and catalog. All of them use the same database.</desc><defs><marker id="m-d5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="10" width="520" height="170" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="22" y="28" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">ONE BUILD, ONE DEPLOYMENT</text><rect x="30" y="40" width="230" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="44" y="62" fill="currentColor" font-size="13" font-weight="600">Orders</text><rect x="280" y="40" width="230" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="294" y="62" fill="currentColor" font-size="13" font-weight="600">Users</text><rect x="30" y="110" width="230" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="44" y="132" fill="currentColor" font-size="13" font-weight="600">Payments</text><rect x="280" y="110" width="230" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="294" y="132" fill="currentColor" font-size="13" font-weight="600">Catalog</text><rect x="590" y="70" width="160" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="604" y="92" fill="currentColor" font-size="13" font-weight="600">Database</text><text x="604" y="109" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">one, shared</text><path d="M530 96 L590 96" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d5)"/></svg>
+      <figcaption class="note soft">Notice the box in ochre: all the parts share the same database, and that is what ties them together.</figcaption>
+    </figure>
+    <details class="acc">
+      <summary><span>How it looks in folders</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <div class="win"><div class="wbar" data-lang="txt"><b>A tangled monolith</b></div><pre class="code" data-hl>src/
+├── controllers/
+├── services/
+│   ├── order.service.ts   <span class="cm"># <mark>imports user.repository</mark></span>
+│   └── user.service.ts    <span class="cm"># <mark>imports order.repository</mark></span>
+├── repositories/
+│   ├── order.repository.ts
+│   └── user.repository.ts
+└── app.ts</pre></div>
+        <p class="acc-key">The two marked imports are the ball of mud: orders and users depend on each other in both directions. You can no longer change one alone.</p>
+      </div>
+    </details>
+    <p class="caption note">Basecamp, Shopify and Stack Overflow serve millions of users with monoliths. Traffic size is almost never the reason to split one; team size is.</p>
+    <details class="acc">
+      <summary><span>An analogy</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Think of a student apartment.</p>
+        <ul>
+          <li>One door, one kitchen, everything within reach. For four people, perfect.</li>
+          <li>If nobody respects the fridge shelves, everyone takes each other's food and nobody knows whose is whose.</li>
+          <li>The problem is not living together: it is having no rules.</li>
+        </ul>
+        <p class="acc-key">Apartment = monolith. Shared kitchen = shared database. Taking someone else's food = importing another module's repository.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-monolith">Monolith</a></footer>
+</section>
+<div class="between"><svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0V20M3 15L8 21L13 15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>So the monolith does not get tangled, it is split inside</div>
+<section class="scene" id="e6">
+    <span class="num" aria-hidden="true">9</span>
+    <h3>Modular monolith</h3>
+    <p class="caption">It is still <strong>a single deployment</strong>, but the code is split into modules by business area (tasks, users, payments) that <strong>only talk through their public door</strong>, an <code>index.ts</code>. It is the middle ground most used today.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Each module has its own domain, application and infrastructure inside, and publishes only what the others may use. Three rules:</p>
+        <ul>
+          <li><b>High cohesion:</b> everything about tasks lives in <code>modules/tasks</code>. What changes together stays together.</li>
+          <li><b>Low coupling:</b> another module only imports <code>modules/tasks</code> (its <code>index.ts</code>), never <code>modules/tasks/infra/...</code>.</li>
+          <li><b>What to inject:</b> your own module's repositories, through the constructor. From other modules, only data: <code>userId: string</code>, not the <code>User</code> object.</li>
+        </ul>
+        <p>If a use case needs something from another module, the <b>infrastructure</b> coordinates it (the controller or <code>main.ts</code>): it asks <code>users</code> for what it needs and hands <code>tasks</code> clean data. The domain never calls another module.</p>
+        <p>What you get: almost everything good about microservices (teams that do not step on each other, clear boundaries) without paying for the network or distributed transactions. And if one day a module needs to scale on its own, the boundary is already there to extract it.</p>
+        <p class="acc-key">Count the strands: how many files in one module import things from another. The goal is one, its <code>index.ts</code>.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 215" role="img" aria-labelledby="d6-t d6-d" font-family="Inter, system-ui, sans-serif"><title id="d6-t">Modular monolith</title><desc id="d6-d">One deployment with two modules, tasks and users. Each has a door, its index.ts. Tasks calls users only through its index.ts; going straight to the users repository is forbidden.</desc><defs><marker id="m-d6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="10" width="740" height="195" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="22" y="28" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">ONE DEPLOYMENT</text><rect x="20" y="40" width="200" height="100" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="34" y="62" fill="currentColor" font-size="13" font-weight="600">Tasks module</text><text x="34" y="79" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">domain</text><text x="34" y="94" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">application</text><text x="34" y="109" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">infra</text><rect x="230" y="64" width="100" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="244" y="86" fill="currentColor" font-size="13" font-weight="600">index.ts</text><text x="244" y="103" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">the public part</text><rect x="430" y="64" width="100" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="444" y="86" fill="currentColor" font-size="13" font-weight="600">index.ts</text><text x="444" y="103" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">the public part</text><rect x="540" y="40" width="200" height="100" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="554" y="62" fill="currentColor" font-size="13" font-weight="600">Users module</text><text x="554" y="79" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">domain</text><text x="554" y="94" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">application</text><text x="554" y="109" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">infra</text><path d="M330 90 L430 90" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d6)"/><rect x="359" y="82" width="42" height="15" style="fill:var(--canvas)"/><text x="380" y="93" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">CALLS</text><path d="M120 140 L120 176 L640 176 L640 140" fill="none" style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#m-d6)"/><rect x="279" y="168" width="202" height="15" style="fill:var(--canvas)"/><text x="380" y="179" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">FORBIDDEN: USERS REPO</text></svg>
+      <figcaption class="note soft">The two ochre boxes are the only doors. The dashed arrow below is the shortcut the modular monolith forbids.</figcaption>
+    </figure>
+    <div class="screens">
+      <div class="win"><div class="wbar" data-lang="ts"><b>Bad</b>, reaches into the guts</div><pre class="code"><span class="cm">// modules/tasks/assign-task.ts</span>
+import { UserRepository } from
+  "<mark>../users/infra/user.repo</mark>";
+
+const user = await this.userRepo
+  .findById(userId);
+<span class="cm">// tasks knows the infra of users</span></pre></div>
+      <div class="win"><div class="wbar" data-lang="ts"><b>Good</b>, uses the door</div><pre class="code"><span class="cm">// modules/tasks/assign-task.ts</span>
+import { users } from
+  "<mark>../users</mark>"; <span class="cm">// its index.ts</span>
+
+const exists = await users
+  .exists(userId);
+<span class="cm">// only what users publishes</span></pre></div>
+    </div>
+    <details class="acc">
+      <summary><span>How it looks in folders</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <div class="win"><div class="wbar" data-lang="txt"><b>Modular monolith</b></div><pre class="code" data-hl>src/
+├── modules/
+│   ├── tasks/
+│   │   ├── domain/
+│   │   ├── application/
+│   │   ├── infrastructure/
+│   │   └── <mark>index.ts</mark>        <span class="cm"># the only thing the others see</span>
+│   └── users/
+│       ├── domain/
+│       ├── application/
+│       ├── infrastructure/
+│       └── <mark>index.ts</mark>
+└── main.ts                 <span class="cm"># wires the modules together</span></pre></div>
+        <p class="acc-key">Folders are now split <b>by business area</b>, not by type of piece. Inside each module you can use layers or clean; from the outside, only the <code>index.ts</code> exists.</p>
+      </div>
+    </details>
+    <p class="caption note">Nobody enforces the rules of the modular monolith unless you automate them. Tools like dependency-cruiser or the linter's import rules fail the build when someone reaches into another module's guts.</p>
+    <details class="acc">
+      <summary><span>A real example</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>A tasks and users monolith with <b>six strands of coupling</b>: the <code>Task</code> entity imported <code>User</code>, three use cases injected the other module's repository and the routes mixed the two.</p>
+        <p>After moving it to a modular monolith:</p>
+        <ul>
+          <li><code>Task</code> stores <code>userId: string</code>, not a <code>User</code>.</li>
+          <li>Each use case injects only repositories from its own module.</li>
+          <li>Calls between modules go through <code>index.ts</code>, and <code>main.ts</code> wires them together.</li>
+        </ul>
+        <p>From six strands down to one per module.</p>
+        <p class="acc-key">If a use case injects another module's repository, you are coupled even if it compiles.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-modular-monolith">Modular monolith</a><a class="rel" href="#t-cohesion">Cohesion</a><a class="rel" href="#t-coupling">Coupling</a></footer>
+</section>
+<div class="between"><svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0V20M3 15L8 21L13 15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>When a module needs to live on its own, it moves out</div>
+<section class="scene" id="e7">
+    <span class="num" aria-hidden="true">10</span>
+    <h3>Microservices and their price</h3>
+    <p class="caption">Each part of the business is <strong>a separate service</strong>: its own process, database, deployment and team. You gain independence and <strong>pay in complexity</strong>: network, partial failures and scattered data.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>What you gain:</p>
+        <ul>
+          <li><b>Deploy separately:</b> the payments team ships changes without waiting for anyone.</li>
+          <li><b>Scale by part:</b> ten instances of the catalog and two of billing.</li>
+          <li><b>Isolated failures:</b> if recommendations goes down, people can still buy.</li>
+        </ul>
+        <p>What you pay, what Fowler calls the <i>microservice premium</i>:</p>
+        <ul>
+          <li><b>Network:</b> every call can be slow, fail or arrive twice. Timeouts, retries, circuit breakers.</li>
+          <li><b>Scattered data:</b> there is no longer one transaction covering order and payment. You need sagas and eventual consistency.</li>
+          <li><b>Debugging:</b> one error crosses five services. Without distributed traces, you will not find it.</li>
+          <li><b>Infrastructure:</b> deployments, monitoring and contracts between teams.</li>
+        </ul>
+        <p>The natural evolution: <b>monolith</b> (1 to 5 people), <b>modular monolith</b> (5 to 20), <b>microservices</b> (20 or more, and only if it hurts). Do not skip stages. To move from one to the next, use the <i>strangler fig</i> pattern: extract one module at a time and the monolith keeps shrinking.</p>
+        <p class="acc-key">Extract a module into a service only when it needs to deploy or scale on its own. "It looks more modern" is not a reason.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 260" role="img" aria-labelledby="d7-t d7-d" font-family="Inter, system-ui, sans-serif"><title id="d7-t">Microservices</title><desc id="d7-d">An API gateway routes to three services: orders, users and payments. Each service has its own database.</desc><defs><marker id="m-d7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="300" y="10" width="160" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="314" y="32" fill="currentColor" font-size="13" font-weight="600">API gateway</text><text x="314" y="49" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">the single entry point</text><rect x="40" y="110" width="180" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="54" y="132" fill="currentColor" font-size="13" font-weight="600">Orders</text><text x="54" y="149" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">own process, own team</text><rect x="40" y="200" width="180" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="54" y="222" fill="currentColor" font-size="13" font-weight="600">Orders DB</text><path d="M130 162 L130 200" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d7)"/><rect x="290" y="110" width="180" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="304" y="132" fill="currentColor" font-size="13" font-weight="600">Users</text><text x="304" y="149" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">own process, own team</text><rect x="290" y="200" width="180" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="304" y="222" fill="currentColor" font-size="13" font-weight="600">Users DB</text><path d="M380 162 L380 200" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d7)"/><rect x="540" y="110" width="180" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="554" y="132" fill="currentColor" font-size="13" font-weight="600">Payments</text><text x="554" y="149" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">own process, own team</text><rect x="540" y="200" width="180" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="554" y="222" fill="currentColor" font-size="13" font-weight="600">Payments DB</text><path d="M630 162 L630 200" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d7)"/><path d="M380 58 L380 84 L130 84 L130 110" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d7)"/><path d="M380 84 L380 110" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d7)"/><path d="M380 84 L630 84 L630 110" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d7)"/></svg>
+      <figcaption class="note soft">The ochre box is a whole service, with its database underneath. Nobody else reads that database.</figcaption>
+    </figure>
+    <div class="fig"><table class="acc-table">
+      <tr><th></th><th>Monolith</th><th>Modular</th><th>Microservices</th></tr>
+      <tr><td>Deployment</td><td>One</td><td>One</td><td>One per service</td></tr>
+      <tr><td>Communication</td><td>Function calls</td><td>Through <code>index.ts</code></td><td>HTTP and events over the network</td></tr>
+      <tr><td>Transactions</td><td>One for everything</td><td>One, with care between modules</td><td>One per service; between them, sagas</td></tr>
+      <tr><td>Typical team</td><td>1 to 5 people</td><td>5 to 20</td><td>20 or more</td></tr>
+      <tr><td>Complexity</td><td>Low</td><td>Medium</td><td>High</td></tr>
+    </table></div>
+    <p class="caption note">Conway's law: systems end up copying the shape of the teams that build them. Microservices work when each service has an owning team; with a team of three people and eight services, you have only split the work of one.</p>
+    <details class="acc">
+      <summary><span>An analogy</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Think of a restaurant versus a food market.</p>
+        <ul>
+          <li><b>The restaurant</b> has one kitchen and one boss. Coordinating means shouting "Order up!".</li>
+          <li><b>The market</b> has ten stalls, each with its own kitchen, hours and till. If the sushi stall closes, the pizza one keeps going.</li>
+          <li>But if you want a set menu with a main from one stall and a dessert from another, someone has to coordinate them, and if one is late, the whole menu waits.</li>
+        </ul>
+        <p class="acc-key">Restaurant = monolith. Stalls = microservices. Coordinating a menu across stalls = a saga across services.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-microservice">Microservice</a></footer>
+</section>
+<div class="between"><svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0V20M3 15L8 21L13 15" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>With separate pieces, we still have to decide how they notify each other</div>
+<section class="scene" id="e8">
+    <span class="num" aria-hidden="true">11</span>
+    <h3>Event-driven architecture</h3>
+    <p class="caption">Instead of orders <strong>calling</strong> emails, invoices and points, orders <strong>announces</strong>: it publishes "OrderPaid" and whoever wants it listens. The producer does not know who consumes, and the communication is <strong>asynchronous</strong>.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>An event is something that <b>has already happened</b>, in the past tense and in business language: <code>OrderPaid</code>, <code>UserRegistered</code>. It is not a command.</p>
+        <p>What you get: adding a new consumer (an analytics service) <b>does not touch</b> orders. And if emails is down, orders keeps working; the event waits in the queue.</p>
+        <p>There are two ways to coordinate a process with several steps:</p>
+        <ul>
+          <li><b>Choreography:</b> each service reacts to events on its own. Very decoupled, but the full flow is not written down anywhere.</li>
+          <li><b>Orchestration:</b> a conductor (an orchestrator or a saga) tells each one what to do and in what order. The flow is visible in one place, but the conductor concentrates the logic.</li>
+        </ul>
+        <p>What you pay: following a flow is hard, events can arrive <b>twice or out of order</b> and every consumer has to be <b>idempotent</b>. It is the same queue you saw in System Design, now used to decouple modules.</p>
+        <p class="acc-key">If a secondary action (email, points, analytics) does not have to happen in the same transaction, it is a candidate for an event.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 210" role="img" aria-labelledby="d8-t d8-d" font-family="Inter, system-ui, sans-serif"><title id="d8-t">Event-driven architecture</title><desc id="d8-d">Orders publishes the OrderPaid event on a bus. Emails, invoices and points listen to it, each on its own. Orders does not know who is listening.</desc><defs><marker id="m-d8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="80" width="150" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="102" fill="currentColor" font-size="13" font-weight="600">Orders</text><text x="24" y="119" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">producer</text><text x="85" y="158" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">DOES NOT KNOW WHO LISTENS</text><rect x="250" y="80" width="150" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="264" y="102" fill="currentColor" font-size="13" font-weight="600">Event bus</text><text x="264" y="119" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">queue or broker</text><path d="M160 106 L250 106" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d8)"/><rect x="162" y="88" width="87" height="15" style="fill:var(--canvas)"/><text x="205" y="99" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="middle" style="fill:var(--muted)">ORDERPAID</text><rect x="480" y="10" width="170" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="494" y="32" fill="currentColor" font-size="13" font-weight="600">Emails</text><text x="494" y="49" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">consumer</text><rect x="480" y="80" width="170" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="494" y="102" fill="currentColor" font-size="13" font-weight="600">Invoices</text><text x="494" y="119" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">consumer</text><rect x="480" y="150" width="170" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="494" y="172" fill="currentColor" font-size="13" font-weight="600">Points</text><text x="494" y="189" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">consumer</text><path d="M400 106 L440 106 L440 36 L480 36" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d8)"/><path d="M440 106 L480 106" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d8)"/><path d="M440 106 L440 176 L480 176" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d8)"/></svg>
+      <figcaption class="note soft">The ochre box is the only place both sides know about. Orders and the consumers do not know each other.</figcaption>
+    </figure>
+    <div class="fig"><table class="acc-table">
+      <tr><th></th><th>Choreography</th><th>Orchestration</th></tr>
+      <tr><td>Who decides the next step</td><td>Each service, on hearing an event</td><td>A conductor</td></tr>
+      <tr><td>Where the flow is visible</td><td>Nowhere: you have to follow the events</td><td>In the conductor</td></tr>
+      <tr><td>Coupling</td><td>Very low</td><td>Services depend on the conductor</td></tr>
+      <tr><td>Good for</td><td>Independent reactions (email, points)</td><td>Processes with order and compensations (payment, shipping)</td></tr>
+    </table></div>
+    <p class="caption note">CQRS and event sourcing also use events, but they are something else: they store state as a list of events. They have their own guide, together with DDD.</p>
+    <details class="acc">
+      <summary><span>A real example</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>A shop: when an order is paid, you have to send an email, generate the invoice and add points.</p>
+        <ul>
+          <li><b>With direct calls</b>, the orders service imports all three. If points fails, the payment returns an error even though the charge went through.</li>
+          <li><b>With events</b>, orders saves the payment and publishes <code>OrderPaid</code>. The three consumers process it when they can. If points fails, it retries later and the customer never notices.</li>
+          <li>Six months later, marketing wants a new consumer for their CRM. Nobody touches orders.</li>
+        </ul>
+        <p class="acc-key">Calling creates a dependency on the caller. Announcing removes it, at the cost of not knowing when everything finishes.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-event">Event</a><a class="rel" href="#t-coupling">Coupling</a></footer>
+</section>
+</div>
+  </section>
+
+  <section class="chapter" id="c3" aria-labelledby="h-c3">
+    <h2 class="chap-h" id="h-c3">Deciding</h2>
+<div class="story">
+<section class="scene" id="e9">
+    <span class="num" aria-hidden="true">12</span>
+    <h3>Choosing and writing it down</h3>
+    <p class="caption">You choose at the two levels separately: <strong>the system</strong> according to the team and how the parts scale, and <strong>the code</strong> according to how complex the business is. And each decision is recorded in an <strong>ADR</strong> so that a year from now people know why.</p>
+    <details class="acc">
+      <summary><span>In more depth</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>For the <b>code</b>:</p>
+        <ul>
+          <li><b>Simple CRUD</b>, little business logic: layers.</li>
+          <li><b>Complex business</b> that you want to test in isolation and protect: hexagonal or clean.</li>
+          <li>Inside a modular monolith you can mix: a catalog module with layers and a payments one with clean.</li>
+        </ul>
+        <p>An <b>ADR</b> (Architecture Decision Record) is a short page per decision. The format Michael Nygard proposed in 2011 has five parts:</p>
+        <ul>
+          <li><b>Title:</b> the decision, not the problem. "Modular monolith instead of microservices".</li>
+          <li><b>Status:</b> proposed, accepted, superseded by another.</li>
+          <li><b>Context:</b> the facts that force a decision.</li>
+          <li><b>Decision:</b> what will be done.</li>
+          <li><b>Consequences:</b> the good and the bad it brings.</li>
+        </ul>
+        <p>ADRs live in the repo (<code>docs/adr/0001-...md</code>), numbered, and are never deleted: if you change your mind, you write a new one that supersedes the old one.</p>
+        <p class="acc-key">If someone asks "why did we do it this way?" and nobody knows, an ADR was missing.</p>
+      </div>
+    </details>
+    <figure class="fig">
+      <svg viewBox="0 0 760 280" role="img" aria-labelledby="d9-t d9-d" font-family="Inter, system-ui, sans-serif"><title id="d9-t">System decision map</title><desc id="d9-d">Depending on the team and the business: 1 to 5 people, monolith; 5 to 20 or a complex business, modular monolith; more than 20 and parts that scale differently, microservices; asynchronous work between parts, events.</desc><defs><marker id="m-d9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="110" width="170" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="132" fill="currentColor" font-size="13" font-weight="600">Your team</text><text x="24" y="149" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">and your business</text><path d="M180 136 L240 136" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M240 36 L240 246" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><rect x="300" y="10" width="260" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="314" y="32" fill="currentColor" font-size="13" font-weight="600">Monolith</text><text x="314" y="49" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">1 to 5 people, new product</text><path d="M240 36 L300 36" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d9)"/><rect x="300" y="80" width="260" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="314" y="102" fill="currentColor" font-size="13" font-weight="600">Modular monolith</text><text x="314" y="119" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">5 to 20, complex business</text><path d="M240 106 L300 106" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d9)"/><rect x="300" y="150" width="260" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="314" y="172" fill="currentColor" font-size="13" font-weight="600">Microservices</text><text x="314" y="189" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">20+, parts that scale differently</text><path d="M240 176 L300 176" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d9)"/><rect x="300" y="220" width="260" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="314" y="242" fill="currentColor" font-size="13" font-weight="600">Events</text><text x="314" y="259" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">asynchronous work between parts</text><path d="M240 246 L300 246" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-d9)"/><text x="590" y="106" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">START AT THE TOP</text><text x="590" y="122" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">ONLY MOVE DOWN IF IT HURTS</text></svg>
+      <figcaption class="note soft">The ochre box is where most mid-sized projects end up. Start at the top and move down only when the one above starts to hurt.</figcaption>
+    </figure>
+    <div class="win"><div class="wbar" data-lang="md"><b>docs/adr/0003-modular-monolith.md</b></div><pre class="code" data-hl># 3. Modular monolith instead of microservices
+
+Status: accepted (2026-11-23)
+
+## Context
+There are 6 of us. Orders and payments change
+a lot; the rest, little. No dedicated DevOps.
+
+## Decision
+One deployment with modules by business area that
+only talk through their index.ts.
+
+## Consequences
+<mark>+ One transaction, one deployment, one log.</mark>
+<mark>+ If payments needs to scale, it already has a boundary.</mark>
+- We have to watch the imports between modules.</pre></div>
+    <p class="caption note">An ADR is not documentation of how the system works. It is the why behind one specific decision, written when it is made. If it runs longer than one page, it is two decisions.</p>
+    <details class="acc">
+      <summary><span>A real example</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>Two years after starting, a new person joins the team and asks why you do not use microservices "like everyone else".</p>
+        <ul>
+          <li>Without an ADR: three people give three different versions, and someone proposes migrating.</li>
+          <li>With an ADR: they open <code>0003-modular-monolith.md</code>, see the context (6 people, no DevOps) and check whether it is still true. If the team is now 25, they write ADR 0014 that supersedes it.</li>
+        </ul>
+        <p class="acc-key">An ADR does not stop you from changing your mind. It makes you change it knowing what was thought before.</p>
+      </div>
+    </details>
+    <footer class="svoc"><span class="lbl">Vocabulary</span><a class="rel" href="#t-adr">ADR</a><a class="rel" href="#t-quality-attribute">Quality attribute</a></footer>
+</section>
+</div>
+  </section>
+
+
+  <section class="map-sec" id="map" aria-labelledby="h-map">
+    <h2 class="chap-h" id="h-map" style="padding-top:40px">Topic map</h2>
+    <p class="caption">The whole topic at a glance. Branches come out of the center, and each branch holds its pieces. <strong>Click a piece</strong> to jump to its section.</p>
+    <figure class="fig">
+      <svg class="map" viewBox="0 0 1000 684" role="img" aria-labelledby="dmap-t dmap-d" font-family="Inter, system-ui, sans-serif"><title id="dmap-t">Map of Architecture</title><desc id="dmap-d">In the center, Architecture. Code: Layers, Dependency rule, Hexagonal, Clean. Modeling: Bounded context, Aggregate, Value object, Domain event, CQRS. System: Monolith, Modular monolith, Microservices. Communication: Events, Choreography, Orchestration. Quality: Cohesion, Coupling, Quality attributes. Deciding: Decision map, ADR.</desc><defs><marker id="m-dmap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><path d="M400 134 L382 134" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M230 134 L215 134" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M215 44 L215 224" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M215 44 L202 44" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M215 104 L202 104" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M215 164 L202 164" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M215 224 L202 224" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M400 372 L382 372" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M230 372 L215 372" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M215 312 L215 432" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M215 312 L202 312" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M215 372 L202 372" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M215 432 L202 432" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M400 580 L382 580" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M230 580 L215 580" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M215 520 L215 640" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M215 520 L202 520" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M215 580 L202 580" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M215 640 L202 640" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M420 342 L400 342" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M400 134 L400 580" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M600 164 L618 164" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M770 164 L785 164" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M785 44 L785 284" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M785 44 L798 44" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M785 104 L798 104" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M785 164 L798 164" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M785 224 L798 224" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M785 284 L798 284" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M600 432 L618 432" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M770 432 L785 432" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M785 372 L785 492" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M785 372 L798 372" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M785 432 L798 432" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M785 492 L798 492" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M600 610 L618 610" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M770 610 L785 610" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M785 580 L785 640" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M785 580 L798 580" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M785 640 L798 640" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-dmap)"/><path d="M580 342 L600 342" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><path d="M600 164 L600 610" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/><a href="#e1" class="mlink"><rect x="10" y="20" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="42" fill="currentColor" font-size="13" font-weight="600">Layers</text><text x="24" y="59" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">controller, service, repo</text></a><a href="#e2" class="mlink"><rect x="10" y="80" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="102" fill="currentColor" font-size="13" font-weight="600">Dependency rule</text><text x="24" y="119" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">arrows point to business</text></a><a href="#e3" class="mlink"><rect x="10" y="140" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="162" fill="currentColor" font-size="13" font-weight="600">Hexagonal</text><text x="24" y="179" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">ports and adapters</text></a><a href="#e4" class="mlink"><rect x="10" y="200" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="222" fill="currentColor" font-size="13" font-weight="600">Clean</text><text x="24" y="239" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">circles and use cases</text></a><rect x="230" y="110" width="150" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="244" y="132" fill="currentColor" font-size="13" font-weight="600">Code</text><text x="244" y="149" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">how it is organized</text><a href="#e5" class="mlink"><rect x="10" y="288" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="310" fill="currentColor" font-size="13" font-weight="600">Monolith</text><text x="24" y="327" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">one deployment</text></a><a href="#e6" class="mlink"><rect x="10" y="348" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="370" fill="currentColor" font-size="13" font-weight="600">Modular monolith</text><text x="24" y="387" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">modules with a door</text></a><a href="#e7" class="mlink"><rect x="10" y="408" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="430" fill="currentColor" font-size="13" font-weight="600">Microservices</text><text x="24" y="447" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">independence at a price</text></a><rect x="230" y="348" width="150" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="244" y="370" fill="currentColor" font-size="13" font-weight="600">System</text><text x="244" y="387" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">how it is deployed</text><a href="#e6" class="mlink"><rect x="10" y="496" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="518" fill="currentColor" font-size="13" font-weight="600">Cohesion</text><text x="24" y="535" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">what changes together</text></a><a href="#e6" class="mlink"><rect x="10" y="556" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="578" fill="currentColor" font-size="13" font-weight="600">Coupling</text><text x="24" y="595" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">the less, the better</text></a><a href="#e0" class="mlink"><rect x="10" y="616" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="638" fill="currentColor" font-size="13" font-weight="600">Quality attributes</text><text x="24" y="655" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">win some, pay others</text></a><rect x="230" y="556" width="150" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="244" y="578" fill="currentColor" font-size="13" font-weight="600">Quality</text><text x="244" y="595" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">what you aim for</text><a href="#e10" class="mlink"><rect x="800" y="20" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="42" fill="currentColor" font-size="13" font-weight="600">Bounded context</text><text x="814" y="59" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">one word, one meaning</text></a><a href="#e11" class="mlink"><rect x="800" y="80" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="102" fill="currentColor" font-size="13" font-weight="600">Aggregate</text><text x="814" y="119" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">changes and saves together</text></a><a href="#e10" class="mlink"><rect x="800" y="140" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="162" fill="currentColor" font-size="13" font-weight="600">Value object</text><text x="814" y="179" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">no id, immutable</text></a><a href="#e10" class="mlink"><rect x="800" y="200" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="222" fill="currentColor" font-size="13" font-weight="600">Domain event</text><text x="814" y="239" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">what happened, past tense</text></a><a href="#e12" class="mlink"><rect x="800" y="260" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="282" fill="currentColor" font-size="13" font-weight="600">CQRS</text><text x="814" y="299" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">write and read apart</text></a><rect x="620" y="140" width="150" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="634" y="162" fill="currentColor" font-size="13" font-weight="600">Modeling</text><text x="634" y="179" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">DDD and CQRS</text><a href="#e8" class="mlink"><rect x="800" y="348" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="370" fill="currentColor" font-size="13" font-weight="600">Events</text><text x="814" y="387" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">notify instead of call</text></a><a href="#e8" class="mlink"><rect x="800" y="408" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="430" fill="currentColor" font-size="13" font-weight="600">Choreography</text><text x="814" y="447" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">each one reacts</text></a><a href="#e8" class="mlink"><rect x="800" y="468" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="490" fill="currentColor" font-size="13" font-weight="600">Orchestration</text><text x="814" y="507" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">a conductor coordinates</text></a><rect x="620" y="408" width="150" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="634" y="430" fill="currentColor" font-size="13" font-weight="600">Communication</text><text x="634" y="447" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">how they notify</text><a href="#e9" class="mlink"><rect x="800" y="556" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="578" fill="currentColor" font-size="13" font-weight="600">Decision map</text><text x="814" y="595" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">team and business</text></a><a href="#e9" class="mlink"><rect x="800" y="616" width="190" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="814" y="638" fill="currentColor" font-size="13" font-weight="600">ADR</text><text x="814" y="655" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">the why of a decision</text></a><rect x="620" y="586" width="150" height="48" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="634" y="608" fill="currentColor" font-size="13" font-weight="600">Deciding</text><text x="634" y="625" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">and writing it down</text><rect x="420" y="312" width="160" height="60" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="434" y="334" fill="currentColor" font-size="13" font-weight="600">Architecture</text><text x="434" y="351" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">decisions hard to undo</text></svg>
+      <figcaption class="note soft">Compare it with yours: are you missing a branch or a piece, or did you put one somewhere else?</figcaption>
+    </figure>
+  </section>
+
+
+  <h2 class="chap-h" id="vocabulary" style="padding-top:40px">Vocabulary</h2>
+  <p class="caption vocab-intro">The words that appear in the guide, grouped by family. Search for one, filter by family or jump from each card to the scene where you see it at work.</p>
+
+  <div class="bar" role="search">
+    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search: port, monolith..." autocomplete="off" aria-label="Search for a term"></div>
+    <div class="pick">
+      <button type="button" class="pick-btn" id="fam-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter by family"><span id="fam-val">All families</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="pop" id="fam-pop" role="listbox" aria-label="Families" hidden></div>
+    </div>
+  </div>
+
+  <main id="list"></main>
+
+  <section class="empty" id="empty" hidden>
+    <h2>No term matches</h2>
+    <p class="meta">Try another word or remove the family filter.</p>
+    <button type="button" id="reset">Show all terms</button>
+  </section>
+
+  <section class="quiz" id="test" aria-labelledby="h-test">
+    <h2 class="chap-h" id="h-test" style="padding-top:40px">Quiz</h2>
+    <p class="caption">Ten questions. Pick one option for each and press <strong>Check</strong>. Below each question you get the explained answer.</p>
+    <ol class="qlist" id="qlist"></ol>
+    <div class="qbar">
+      <p class="qscore" id="qscore" aria-live="polite"></p>
+      <button type="button" class="qbtn ghost" id="qreset">Reset</button>
+      <button type="button" class="qbtn" id="qcheck">Check</button>
+    </div>
+  </section>
+
+
+
+  <section class="doubts-sec" id="questions" aria-labelledby="h-questions">
+    <h2 class="chap-h" id="h-questions" style="padding-top:40px">Your questions</h2>
+    <p class="caption">The questions that came up while you studied, with their answers. Each one links to its scene.</p>
+    <h3 class="doubt-h">Layers and the dependency rule</h3>
+    <details class="acc doubt">
+      <summary><span>With layers, if the repository changes I have to touch the service. Can the service avoid depending on Postgres?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong>Yes. If the service asks for an interface instead of the Postgres class, it no longer depends on Postgres. That is dependency inversion.</strong></p>
+        <p>In classic layers, the service imports the concrete repository, and if you change the database you have to touch the service. Make the service define what it needs and have the repository fulfil it:</p>
+        <pre class="code ex"><span class="cm">// before: the service knows Postgres</span>
+import { PgOrderRepo } from "./pg-order-repo";
+
+<span class="cm">// after: the service asks for a contract</span>
+interface OrderRepository {
+  findById(id: string): Promise&lt;Order | null&gt;;
+  save(order: Order): Promise&lt;void&gt;;
+}
+class OrderService {
+  constructor(private repo: OrderRepository) {}
+}</pre>
+        <p class="acc-key">Layers + dependency inversion is already almost hexagonal. The difference is where the interface lives: if the business defines it and not the data layer, the arrow ends up flipped.</p>
+        <p><b>Trick:</b> look at the service's <code>import</code> lines. If any of them brings in <code>pg</code>, <code>mongoose</code> or <code>prisma</code>, that is the coupling.</p>
+        <a class="rel go" href="#e2">Review: The dependency rule</a>
+      </div>
+    </details>
+    <details class="acc doubt">
+      <summary><span>Dependency inversion is used a lot with repositories, right? In the constructor you can pass Postgres or Mongo.</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong>Exactly: the use case receives the repository through the constructor, and only one place, main.ts, decides whether it is Postgres or Mongo.</strong></p>
+        <pre class="code ex"><span class="cm">// main.ts (composition root)</span>
+const repo = process.env.DB === "mongo"
+  ? new MongoSeatRepository(mongo)
+  : new PostgresSeatRepository(pg);
+
+const reserve = new ReserveSeat(repo);
+app.post("/bookings", reserveController(reserve));</pre>
+        <p class="acc-key">It is used mostly for repositories and external services, but the biggest gain is not switching databases (that rarely happens), it is being able to pass an in-memory repository in tests.</p>
+        <p><b>Trick:</b> if you see <code>new PostgresSomething()</code> in a use case, it does not belong there. The infrastructure <code>new</code> calls go in <code>main.ts</code>.</p>
+        <a class="rel go" href="#e2">Review: The dependency rule</a>
+      </div>
+    </details>
+    <h3 class="doubt-h">Hexagonal</h3>
+    <details class="acc doubt">
+      <summary><span>How does that work, the input port, the output port, the adapter and the core?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong>Two sides: on the left, what uses your application; on the right, what your application uses. Each side has its ports (interfaces) and its adapters (implementations).</strong></p>
+        <pre class="code ex" data-hl>  WHAT USES YOU              CORE                    WHAT YOU USE
+  (input / driving)                                  (output / driven)
+
+  Express controller ──▶ ○ ReserveSeat     ○ ──▶ PostgresSeatRepo
+  CLI command ─────────▶ ○  (use case)         ○ ──▶ StripePayment
+  Test ───────────────▶ ○   Seat entity        ○ ──▶ EmailSender
+       adapter        input port         output port        adapter</pre>
+        <table class="acc-table">
+          <tr><th>Piece</th><th>What it is</th><th>Example</th></tr>
+          <tr><td>Input port</td><td>What the core offers</td><td><code>ReserveSeat.execute(seatId, userId)</code></td></tr>
+          <tr><td>Input adapter</td><td>Translates from outside to inside and calls the port</td><td>Express controller: <code>req.body</code> → <code>execute()</code></td></tr>
+          <tr><td>Core</td><td>Entities + use cases</td><td><code>Seat</code>, <code>ReserveSeat</code></td></tr>
+          <tr><td>Output port</td><td>What the core needs</td><td><code>interface SeatRepository</code></td></tr>
+          <tr><td>Output adapter</td><td>Fulfils it with a technology</td><td><code>PostgresSeatRepository</code></td></tr>
+        </table>
+        <p class="acc-key">The output port is defined by the core, even if Postgres implements it. That is why the dependency arrows always point inward.</p>
+        <p><b>Trick:</b> ask "who calls whom?". If they call your app, it is input; if your app calls, it is output.</p>
+        <a class="rel go" href="#e3">Review: Hexagonal: ports and adapters</a>
+      </div>
+    </details>
+    <details class="acc doubt">
+      <summary><span>Use cases are an action from start to finish using the entity's rules, nothing more. They would not touch the repository, right?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong>One correction: the use case does use the repository, but through the port. What it does not know is whether Postgres is behind it.</strong></p>
+        <pre class="code ex">class ReserveSeat {
+  constructor(private seats: SeatRepository) {}
+
+  async execute(seatId: string, userId: string) {
+    const seat = await this.seats.findById(seatId); <span class="cm">// 1. load</span>
+    seat.reserve(userId);                           <span class="cm">// 2. the entity applies the rule</span>
+    await this.seats.save(seat);                    <span class="cm">// 3. save</span>
+  }
+}</pre>
+        <p>The steps are always the same: load, ask the entity to decide and save. The use case coordinates; the rule ("a sold seat cannot be reserved") lives inside <code>seat.reserve()</code>.</p>
+        <p class="acc-key">If you see a business <code>if</code> in the use case, it probably belongs in the entity.</p>
+        <p><b>Trick:</b> read the use case out loud. It should sound like a recipe ("find, reserve, save"), not like a rulebook.</p>
+        <a class="rel go" href="#e4">Review: Clean and its family</a>
+      </div>
+    </details>
+    <details class="acc doubt">
+      <summary><span>How do I tell apart the core, the entity and an external dependency? What would an entity have that an external dependency would not?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong>The paper test: if the rule would still exist at a ticket booth with just paper and a pen, it belongs to the core. If it needs a machine (network, disk, clock, a framework), it is external.</strong></p>
+        <table class="acc-table">
+          <tr><th>Core (entity)</th><th>External (adapter)</th></tr>
+          <tr><td>"A sold seat cannot be reserved"</td><td>Saving the seat in Postgres</td></tr>
+          <tr><td>"A reservation expires after 5 min"</td><td>Reading the system clock</td></tr>
+          <tr><td>"The same order is not charged twice"</td><td>Calling Stripe</td></tr>
+          <tr><td>Pure functions, no <code>await</code></td><td><code>await</code>, HTTP, SQL, <code>req</code>, <code>res</code></td></tr>
+        </table>
+        <pre class="code ex">class Seat {
+  reserve(userId: string, now: Date) {
+    if (this.status === "sold") throw new SeatSold();
+    this.status = "reserved";
+    this.reservedBy = userId;
+    this.expiresAt = addMinutes(now, 5);
+  }
+}</pre>
+        <p class="acc-key">Notice <code>now</code>: the entity does not call <code>new Date()</code>, it is handed the time. Even the clock is an external dependency.</p>
+        <p><b>Trick:</b> if you can test it with <code>new Seat()</code> and no mocks, it is in the core. If you need to mock something, it is not core.</p>
+        <a class="rel go" href="#e3">Review: Hexagonal: ports and adapters</a>
+      </div>
+    </details>
+  </section>
+
+
+  <section class="summary-sec" id="recap" aria-labelledby="h-recap">
+    <h2 class="chap-h" id="h-recap" style="padding-top:40px">Your recap</h2>
+    <p class="caption">What you understood, in your own words. What is marked is what needs fixing; the reasons are below.</p>
+    <div class="sumcard">
+      <p>What is software architecture? It is how we organize the different pieces of our system so they fit together, and also how we organize the code inside those pieces, so that tomorrow, when we build something or want to make a change, it does not cost us a huge amount of effort. The classic "let's make this change and now we have to change 40 places", when it should only change in one, because everything is so tightly coupled.</p>
+      <p>There are two kinds of architecture: code architecture and system architecture. Code architecture is how to organize our code, and system architecture is how to organize the different pieces of our system, how they connect and how all of it gets deployed.</p>
+      <p>In code architecture there are several styles, like layers, which is the simplest. It is split into layers: controller, service, repository and database. The controller layer decides where the request has to go and who to call, which would be the service layer. The service layer has the business logic: what we have to do, format or manipulate. The repository layer is how we connect to the database, which queries we run.</p>
+      <p>There is also hexagonal architecture. It is based on the same thing as Clean Architecture and all of these, <mark>which are DDD, DDD philosophy</mark>: protect the domain, protect the business rules, so they do not depend on anyone and there is no coupling. In hexagonal there are ports and adapters, and then the core, which would be the entities. In Clean we would have the same: the core, the domain, the entities in the middle. Then there would be the use cases, which <mark>I do not know exactly, but they are how you handle this logic, the entities or the actions</mark>. Then the repository part, which are actually adapters to adapt the frameworks, and then the frameworks part.</p>
+      <p>Then there is system architecture. There is the monolith, where you do everything in one deployment. The modular monolith, also everything in one deployment, but inside the code it is decoupled: everything well organized and well separated. And then microservices: for each service you do one deployment. You have a payments system, another for users, and each one is in its own service.</p>
+      <p>And then there is event architecture: an event is generated, an action, it is published on the event bus and there are consumers, listeners, that listen to these events on the bus <mark>and are assigned to each one of these listeners</mark>.</p>
+    </div>
+    <div class="sumfb">
+      <h3 class="doubt-h">What is right</h3>
+      <ul>
+        <li><b>The problem it solves:</b> "you have to change 40 places when it should change in only one, because it is so coupled". That is the reason behind the whole guide. Architecture exists so that a change costs little.</li>
+        <li><b>The two levels:</b> code (how you organize the inside) and system (pieces, how they connect and how they are deployed). With this split you stop mixing up "hexagonal" with "microservices", which is the most common mess.</li>
+        <li><b>Each layer has its job:</b> the controller decides who to call, the service carries the logic and the repository runs the queries. That is exactly the split to remember.</li>
+        <li><b>Protecting the domain:</b> "protect the business rules and do not depend on anyone" is the dependency rule in your own words. You also see that hexagonal and Clean are the same idea with a different drawing.</li>
+        <li><b>Monolith versus modular:</b> both are a single deployment, and the difference is inside the code, which in the modular one is separated.</li>
+      </ul>
+      <h3 class="doubt-h">What to fix</h3>
+      <ol>
+        <li><b>Hexagonal and Clean are not DDD.</b> They share the idea of protecting the domain and are often used together, but each one answers a different question. You can do hexagonal without DDD, and the other way around.
+          <table class="acc-table">
+            <tr><th></th><th>What it decides</th></tr>
+            <tr><td>Hexagonal / Clean</td><td>Where the dependencies point (toward the core)</td></tr>
+            <tr><td>DDD</td><td>How you model the business: contexts, aggregates, language</td></tr>
+          </table></li>
+        <li><b>A use case is a user action from start to finish</b>, like <code>ReserveSeat</code>. It loads the entities, asks them to apply their rules and saves the result through a port. The entity knows the rules ("a sold seat cannot be reserved"); the use case knows the steps.</li>
+        <li><b>The bus does not split messages up: each subscriber gets its own copy</b>, and the publisher does not know who is listening. That is the point: you add a new listener without touching the publisher.</li>
+      </ol>
+      <h3 class="doubt-h">What is missing</h3>
+      <ul>
+        <li><b>Choosing and writing it down:</b> you decide by quality attributes (what the system has to withstand) and you keep the decision in an ADR with context, decision and consequences.</li>
+        <li><b>When to use microservices:</b> you are missing the price. Each service carries its own database, calls go over the network and fail, and you need a team to maintain it. That is why you start with a (modular) monolith and only split when it hurts.</li>
+      </ul>
+      <p class="acc-key"><b>Verdict:</b> ready to move on. First, review the use case versus the entity and the ADR, which are what show most in your DDD work.</p>
+      <p><a class="rel go" href="#e4">Review: Clean and its family</a> <a class="rel go" href="#e10">Review: DDD</a> <a class="rel go" href="#e7">Review: Microservices and their price</a> <a class="rel go" href="#e9">Review: Choosing and writing it down</a></p>
+    </div>
+  </section>
+
+
+  <section class="notes-sec" id="notes" aria-labelledby="h-notes">
+    <h2 class="chap-h" id="h-notes" style="padding-top:40px">Your notes</h2>
+    <p class="caption">What was hard to understand in the katas, with the question each note came from.</p>
+    <h3 class="doubt-h">Notes from kata 1: Complete a task</h3>
+    <details class="acc note">
+      <summary><span>1. An entity is something from the business with its own identity</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>An entity is a business concept with its data and its rules, written as an object. <strong>What makes it an entity is identity: it stays "the same one" even when its data changes.</strong> That is why every entity has an <code>id</code>. A value object has no identity: it is just its value.</p>
+        <pre class="code ex" data-hl> Task t-1: "Buy bread", not completed
+      │  complete()
+      ▼
+ Task t-1: "Buy bread", completed     ← it has changed, but it is still t-1</pre>
+        <table class="acc-table"><thead><tr><th></th><th>Entity</th><th>Value object</th></tr></thead><tbody><tr><td>What identifies it</td><td>Its <code>id</code></td><td>Its value</td></tr><tr><td>Example</td><td>Booking <code>b-42</code>, task <code>t-1</code></td><td>The email <code>"ana@mail.com"</code>, 20 €</td></tr><tr><td>Are two equal ones the same?</td><td>No</td><td>Yes: a 20 € bill is worth the same as any other</td></tr></tbody></table>
+        <p class="from">This comes from the question: "an entity as such is something real, something from the product, right? Things that are business concepts that have their rules, have their attributes, they are, let's say, objects"</p>
+        <p>A user is only an entity if in your domain it has rules or a life of its own. In bookings, <code>userId: string</code> was enough.</p>
+      </div>
+    </details>
+    <details class="acc note">
+      <summary><span>2. Anything that is not deterministic stays out of the domain</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong>If I run this twice with the same data, do I get the same result? If not, that value comes from outside</strong>, as a parameter or through a port. The domain is deterministic and does not touch the outside world. It can change its own state, but nothing else.</p>
+        <pre class="code ex" data-hl> Task.create("t-1", "Buy bread")  → always the same         ✔ inside
+ randomUUID()                      → different every time    ✘ outside
+ new Date()                        → different every time    ✘ outside
+ Math.random()                     → different every time    ✘ outside
+ read a file, call an API          → depends on the world    ✘ outside (port)</pre>
+        <p class="from">This comes from the question: "I cannot, or I do not know how to, make my brain say, ok, here you need to pass it as a parameter"</p>
+        <p><strong>The detector that never fails is the test.</strong> If you cannot write the <code>expect</code> because you do not know what will come out, something inside should be coming from outside:</p>
+        <pre class="code ex">const task = Task.create("Buy bread");
+expect(task.id).toBe(???);   // ← you do not know which id will come out: the id has to be a parameter</pre>
+        <table class="acc-table"><thead><tr><th>To generate ids</th><th>Good?</th></tr></thead><tbody><tr><td><code>randomUUID()</code> (from <code>node:crypto</code>)</td><td>✔ standard, does not repeat and cannot be guessed</td></tr><tr><td><code>Math.random()</code></td><td>✘ it can repeat and it can be guessed. Only for things that do not matter</td></tr></tbody></table>
+        <p>The use case generates the id and passes it to <code>create</code>. It is the same idea as <code>now</code>.</p>
+        <p>It is related to <strong>pure functions</strong>: a pure function is deterministic and also has no side effects. The domain meets the first, and almost the second (<code>complete()</code> changes <code>this.completed</code>).</p>
+      </div>
+    </details>
+    <details class="acc note">
+      <summary><span>3. readonly, private and when you need a method to read</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong><code>readonly</code> is for what never changes. <code>private</code> is for state that changes, and it only changes through a method with its rule.</strong> You do not need a getter for everything, as in Java: <code>readonly</code> already lets you read without letting you change.</p>
+        <pre class="code ex" data-hl> Does it change after it is born?
+   no → readonly          (read directly: task.title)
+   yes → private          (changed by a method with its rule: complete())
+          └── does anyone outside need to know it?   (the test, the repository, the JSON)
+                yes → a method that reads it: isCompleted()</pre>
+        <p class="from">This comes from the question: "Why, for example, is one read-only and the other private?" and "is the general rule to always make everything private and then add a getter function?"</p>
+        <pre class="code ex">task.completed = true;   // ✘ if it were public, anyone could skip the rule
+task.complete();         // ✔ the only door, with its doorman</pre>
+        <p><strong><code>private</code> is not there to hide the data: it is there so nobody changes it without going through the rule.</strong> Reading can always be allowed. What you never add is a <code>setCompleted(true)</code>.</p>
+        <p>Constructor modifiers (<code>readonly id: string</code>): they declare the attribute and assign its value in one line. It is the same as declaring it at the top of the class. Without a modifier, the parameter is not stored.</p>
+      </div>
+    </details>
+    <details class="acc note">
+      <summary><span>4. Inside create there is no this</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong><code>create</code> is <code>static</code>: it runs on the class, when no object exists yet.</strong> <code>this</code> means "the object I was called on", and here there is none. The object is born at the end, in the <code>return new Task(...)</code>.</p>
+        <pre class="code ex" data-hl> Task.create(...)   → on the CLASS    → data arrives as PARAMETERS
+ task.complete()    → on the OBJECT   → the data is already in THIS</pre>
+        <p class="from">This comes from the question: "why can I not use this inside a create?"</p>
+        <pre class="code ex">static create(id: string, title: string) {
+  this.title;                        // ✘ whose title? there is no task yet
+  title;                             // ✔ the parameter
+  return new Task(id, title, false); // ← it is born here
+}
+
+complete() {
+  this.completed;                    // ✔ the one from THIS task
+}</pre>
+        <p>That is why <code>complete()</code> does not receive the id: the task already exists and already has its id inside.</p>
+        <table class="acc-table"><thead><tr><th></th><th><code>static</code></th><th>without <code>static</code></th></tr></thead><tbody><tr><td>Called on</td><td>The class: <code>Task.create()</code></td><td>An object: <code>task.complete()</code></td></tr><tr><td></td><td><code>public</code> (by default)</td><td><code>private</code></td></tr><tr><td>Called from</td><td>Outside and inside</td><td>Only inside: helpers</td></tr></tbody></table>
+        <p>Inside a <code>static</code>, write <code>Task.</code> instead of <code>this.</code> so you do not get confused.</p>
+      </div>
+    </details>
+    <details class="acc note">
+      <summary><span>5. Constructor or execute: what you plug in and what you ask for</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>A use case has two places to receive things. <strong>The constructor receives the tools (the ports), which are plugged in once at startup. <code>execute</code> receives the data of each request, which changes every time.</strong> There is a single instance of the use case for the whole app.</p>
+        <pre class="code ex" data-hl> 08:00  The cashier arrives. They hand over the cash register.   ← constructor
+ 09:00  Customer 1 brings: bread                               ← execute
+ 09:05  Customer 2 brings: milk and eggs                       ← execute</pre>
+        <table class="acc-table"><thead><tr><th></th><th>Constructor</th><th><code>execute</code></th></tr></thead><tbody><tr><td>What it is</td><td>The tools: the ports</td><td>The request data</td></tr><tr><td>Does it change?</td><td>No: it is wired once in <code>main.ts</code></td><td>Yes: on every request</td></tr><tr><td>In the kata</td><td><code>TaskRepository</code></td><td>The task id</td></tr></tbody></table>
+        <p class="from">This comes from the question: "an ID, unless you create another instance, does not change, but when you create another instance it changes. So that confuses me."</p>
+        <pre class="code ex">const completeTask = new CompleteTask(repository);   // once
+
+await completeTask.execute("t-1");                    // many times
+await completeTask.execute("t-7");</pre>
+        <p><strong>Typical mistake:</strong> thinking the entity (<code>Task</code>) goes in the use case constructor. The repository goes there; the task is obtained inside <code>execute</code>, by asking the repository for it. The <code>Task</code> class is simply imported: it is not injected because there is no test version and production version of it. <strong>You only inject what changes depending on where it runs.</strong></p>
+        <p>For entities it is the other way around: the constructor stores their data, because there is one instance per task.</p>
+        <table class="acc-table"><thead><tr><th>Term</th><th>In one line</th></tr></thead><tbody><tr><td>Dependency injection</td><td>The tools are handed to you through the constructor; you do not call <code>new</code> inside</td></tr><tr><td>Dependency inversion</td><td>Those tools are interfaces (<code>TaskRepository</code>), not something concrete (<code>TaskMemory</code>)</td></tr></tbody></table>
+      </div>
+    </details>
+    <details class="acc note">
+      <summary><span>6. Port = interface (WHAT); adapter = class (HOW)</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong>The port is the contract: what can be asked for, without saying how. The adapter is the implementation: how it is really done.</strong> The adapter translates what is outside into the core's format, so the core never changes its rules because of a technology.</p>
+        <pre class="code ex" data-hl> interface TaskRepository     → the wall socket          (a shape, no wires)
+ class TaskMemory             → an appliance you plug in (a Map)
+ class PostgresTaskRepository → another appliance        (SQL)</pre>
+        <p class="from">This comes from the question: "I got confused in the repository, I put a class instead of an interface. Why an interface here instead of a class?"</p>
+        <p>The question that decides it: <strong>does this say WHAT is done or HOW it is done?</strong></p>
+        <table class="acc-table"><thead><tr><th>If the port were a class...</th><th>Problem</th></tr></thead><tbody><tr><td>It would have a <code>Map</code> inside</td><td>The core already knows how things are stored</td></tr><tr><td>Moving to Postgres</td><td>Would force you to change a file in the core</td></tr><tr><td>Only one "how"</td><td>There is no one for tests and another for production</td></tr></tbody></table>
+        <pre class="code ex">// domain/ports/task.repository.ts → WHAT
+export interface TaskRepository {
+  findTaskById(id: string): Promise&lt;Task | null&gt;;
+  save(task: Task): Promise&lt;void&gt;;
+}
+
+// adapters/task-memory.ts → HOW
+export class TaskMemory implements TaskRepository { ... }</pre>
+        <p>The use case constructor takes the port, never a concrete adapter. <strong>If a <code>Map</code>, SQL or a <code>new</code> shows up in the port file, you have written an adapter.</strong></p>
+        <p><strong>The core changes when the business changes, never when the technology changes.</strong> The adapter works in both directions: the inbound one translates HTTP into <code>execute</code> and the outbound one translates "save this task" into <code>map.set</code> or SQL.</p>
+      </div>
+    </details>
+    <details class="acc note">
+      <summary><span>7. The in-memory adapter: a Map that does not persist</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p>A <code>Map</code> is a <strong>key → value</strong> collection: you give it the key (the id) and it returns the value (the task). <strong>It lives as long as the object that holds it: if the program stops, it is lost.</strong> That is why it works for tests and not for production.</p>
+        <pre class="code ex" data-hl> key      value
+ "t-1" →  Task { title: "Buy bread", completed: false }
+ "t-7" →  Task { title: "Call Ana", completed: true }</pre>
+        <p class="from">This comes from the questions: "a map was exactly a key value, right?" and "and how long does this live?"</p>
+        <pre class="code ex">export class TaskMemory implements TaskRepository {
+  private tasks = new Map&lt;string, Task&gt;();      // it does not come from outside: it creates it when born
+
+  async findTaskById(id: string) {
+    return this.tasks.get(id) ?? null;          // undefined → null, as the port asks
+  }
+
+  async save(task: Task) {
+    this.tasks.set(task.id, task);              // creates or replaces
+  }
+}</pre>
+        <table class="acc-table"><thead><tr><th></th><th>Persists?</th><th>Where it lives</th><th>What for</th></tr></thead><tbody><tr><td><code>Map</code></td><td>✘</td><td>Process RAM</td><td>Tests and starting up without installing anything</td></tr><tr><td>Postgres</td><td>✔</td><td>Disk, in another process</td><td>Production</td></tr></tbody></table>
+        <p><strong>Persisting</strong> means the data survives a restart. The methods are <code>async</code> even though the <code>Map</code> is instant, because they have to meet the same contract as Postgres.</p>
+      </div>
+    </details>
+    <details class="acc note">
+      <summary><span>8. Where the await goes</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong><code>await</code> goes in front of whatever returns a <code>Promise</code>, that is, whatever talks to a port. The domain never has it.</strong></p>
+        <table class="acc-table"><thead><tr><th>Call</th><th>Slow?</th><th><code>await</code>?</th></tr></thead><tbody><tr><td><code>findTaskById</code></td><td>Yes: it goes to the repository</td><td>✔</td></tr><tr><td><code>task.complete()</code></td><td>No: it flips a boolean</td><td>✘</td></tr><tr><td><code>save</code></td><td>Yes: it goes to the repository</td><td>✔</td></tr></tbody></table>
+        <p class="from">This comes from the mistake: <code>const task = this.taskRepository.findTaskById(id)</code> without await, and <code>await task.complete()</code>.</p>
+        <pre class="code ex">async execute(id: string): Promise&lt;Task&gt; {
+  const task = await this.taskRepository.findTaskById(id);  // 1. GET
+  if (!task) throw new Error(`Task ${id} not found`);       //    if it does not exist, a clear error
+  task.complete();                                          // 2. DECIDE (the domain)
+  await this.taskRepository.save(task);                     // 3. SAVE
+  return task;                                              // 4. RETURN
+}</pre>
+        <p>The "if it does not exist" check goes in the use case, because the one who knows it does not exist is the repository (it gives <code>null</code>). The "it is already completed" check goes in the entity. And no <code>console.log</code> in the use case: it returns the task and the caller decides what to show.</p>
+      </div>
+    </details>
+    <details class="acc note">
+      <summary><span>9. The order: from the inside out</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="acc-body">
+        <p><strong>Each piece comes out of the previous one, so you build from the inside out.</strong> If you start with the adapter, you are guessing which methods a use case that does not exist yet will need.</p>
+        <pre class="code ex" data-hl> 1. Entity         Task           ← the rules
+ 2. Use case       CompleteTask   ← the steps tell you what you are missing
+ 3. Port           TaskRepository ← what is missing, as sentences → methods
+ 4. Adapter        TaskMemory     ← implements the port
+ 5. Tests</pre>
+        <p class="from">This comes from the question: "Do we have to create the use cases first or should we create the adapters first?"</p>
+        <table class="acc-table"><thead><tr><th>Step of <code>CompleteTask</code></th><th>Am I missing something?</th><th>Sentence</th><th>Port method</th></tr></thead><tbody><tr><td>Get the task</td><td>Yes, I only have the id</td><td>"Give me the task with this id"</td><td><code>findTaskById(id)</code></td></tr><tr><td>Complete it</td><td>No, <code>Task</code> does it</td><td>(nothing)</td><td>(nothing)</td></tr><tr><td>Save it</td><td>Yes, I cannot do it alone</td><td>"Save this task"</td><td><code>save(task)</code></td></tr></tbody></table>
+        <p>To save you need <strong>the whole task</strong>, not just its id: the id does not say whether it is completed.</p>
+      </div>
+    </details>
+  </section>
+
+</div>
+
+<script>
+window.QUIZ=[
+ ["The tests for your <code>TaskService</code> only pass with Postgres running. What does that tell you?", ["The database is missing replicas", "The tests are badly written", "The service depends on the concrete repository and the dependency has to be inverted", "You need to move to microservices"], 2, "If the business code creates or imports the Postgres repository, you cannot test it without Postgres. <b>With an interface and an in-memory repo</b>, you can.", "e2"],
+ ["You are building an internal panel that lists, creates and edits customers, with almost no rules. Which code architecture do you pick?", ["Layers", "Hexagonal with ports for everything", "Clean with one use case per action", "Event sourcing"], 0, "For a CRUD, <b>layers</b> is the simplest and enough. Hexagonal or clean add files without protecting anything that needs it.", "e1"],
+ ["Your hexagonal app charges with Stripe and you have to add PayPal. What do you touch?", ["The orders use case, with an <code>if</code>", "A new adapter that implements <code>PaymentPort</code>, and <code>main.ts</code>", "The <code>Order</code> entity", "The REST controller"], 1, "The core already defines <code>PaymentPort</code>. A new provider is <b>a new adapter</b>, and it is chosen in the composition root.", "e3"],
+ ["Where does the <code>TaskRepository</code> interface live in hexagonal or clean?", ["In <code>infrastructure/</code>, next to Postgres", "In <code>main.ts</code>", "In the controller", "In the domain or the application, because the business defines it"], 3, "The port is <b>defined by whoever needs it</b>, the business. If it lived next to Postgres, the arrow would point outward again.", "e3"],
+ ["You call <code>task.complete()</code>, the state changes, but when you reload the task it is still pending. What is missing?", ["A use case that finds the task, calls <code>complete()</code> and saves it", "Another entity", "An event", "An index in the database"], 0, "The entity knows <b>how</b> it changes; the use case knows <b>where</b> it is and <b>when</b> to save it. Without it, the change stays in memory.", "e4"],
+ ["A teammate says you cannot use clean because you already use hexagonal. What do you answer?", ["They are right, they are incompatible", "Clean is only for the frontend", "They are the same idea with different names: domain in the center and dependency inversion", "Hexagonal only works with microservices"], 2, "Hexagonal, Onion and Clean share the rule: <b>dependencies point inward</b>. Only the vocabulary changes.", "e4"],
+ ["There are 4 of you on a new product and someone proposes starting with 8 microservices. What do you do?", ["Go ahead, that way it scales from day 1", "A monolith or modular monolith, and extract a service only when it hurts", "One microservice per person", "Serverless for everything"], 1, "With 4 people you pay <b>the microservices premium</b> (network, split data, deployments) without needing the independence.", "e7"],
+ ["In your modular monolith, <code>assign-task</code> (in tasks) injects the <code>UserRepository</code> from users. What happens?", ["Nothing, it compiles and works", "You have to duplicate the repository in tasks", "You have to move to microservices", "It is coupling: it should use the <code>index.ts</code> of users or receive only the <code>userId</code>"], 3, "Injecting another module repository means <b>reaching into its guts</b>. From other modules, only their public API or plain data.", "e6"],
+ ["When an order is paid you send an email, generate the invoice and add points. If points fails, the payment errors out. What do you change?", ["More servers for points", "One transaction covering all three", "Orders publishes <code>OrderPaid</code> and each one consumes it on its own", "Remove the points"], 2, "Secondary work must not bring down the payment. With an event, <b>orders does not depend</b> on whoever listens, and points retries later.", "e8"],
+ ["Someone joins the team and asks why you use a modular monolith. Nobody remembers. What was missing?", ["An ADR with the context, the decision and the consequences", "A comment in <code>main.ts</code>", "More tests", "A system diagram"], 0, "The ADR keeps <b>the why</b> at the moment of deciding. That way you can check whether the context is still true.", "e9"]
+];
+</script>
+<script>
+{{study-js}}
+</script>
+<script>
+(function(){
+  var FAMS=[
+    {id:'f1',c:'peach',name:'Code',q:'How it is organized inside'},
+    {id:'f2',c:'teal',name:'System',q:'How it is deployed and communicates'},
+    {id:'f3',c:'lav',name:'Quality and decisions',q:'How it is measured and decided'},
+    {id:'f4',c:'ochre',name:'DDD and CQRS',q:'How the business is modeled'}
+  ];
+  var T=[
+    ['f1','Layer','A level of the code with a single job. Each layer <b>only calls the one below</b>.','<div class="win"><pre class="code">controllers/  <span class="cm">// reads req and res</span>\nservices/     <span class="cm">// business rules</span>\nrepositories/ <span class="cm">// talks to the DB</span></pre></div>',['Dependency inversion'],'1'],
+    ['f1','Dependency inversion','The business defines the interface it needs and the infrastructure <b>implements it</b>. The arrow points toward the business.','<div class="win"><pre class="code"><span class="cm">// in the business</span>\ninterface TaskRepository {\n  save(t: Task): Promise&lt;void&gt;;\n}\n<span class="cm">// in the infrastructure</span>\nclass PgRepo <mark>implements TaskRepository</mark></pre></div>',['Port','Composition root'],'2'],
+    ['f1','Composition root','The only place that <b>knows all the pieces</b> and connects them. Usually <code>main.ts</code>.','<div class="win"><pre class="code"><span class="cm">// main.ts</span>\nconst repo = <mark>new PgTaskRepo(db)</mark>;\nconst complete = new CompleteTask(repo);\napp.post("/tasks/:id/complete",\n  controller(complete));</pre></div>',['Dependency inversion'],'2'],
+    ['f1','Port','An interface the core defines to talk to the outside. Inbound (what it offers) or <b>outbound</b> (what it needs).','<div class="win"><pre class="code"><span class="cm">// outbound port</span>\nexport interface PaymentPort {\n  charge(amount: Money): Promise&lt;void&gt;;\n}</pre></div>',['Adapter'],'3'],
+    ['f1','Adapter','The outside piece that <b>fulfills a port</b>: Postgres, Stripe, an Express controller or a fake for tests.','<div class="win"><pre class="code">class StripePayment\n  <mark>implements PaymentPort</mark> {\n  charge(amount: Money) {\n    return stripe.charges.create(...);\n  }\n}</pre></div>',['Port'],'3'],
+    ['f1','Use case','An application action in a class. It looks up, calls the entity and <b>saves</b>.','<div class="win"><pre class="code">class CompleteTask {\n  async run(id: string) {\n    const task = await this.repo.findById(id);\n    task.complete();\n    <mark>await this.repo.save(task);</mark>\n  }\n}</pre></div>',['Layer'],'4'],
+    ['f2','Monolith','The whole application in <b>a single deployment</b> with one database. The recommended starting point.','<svg viewBox="0 0 320 100" role="img" aria-labelledby="v-mono-t v-mono-d" font-family="Inter, system-ui, sans-serif" style="display:block;width:100%;max-width:360px;margin:0 auto;color:var(--ink)"><title id="v-mono-t">Monolith</title><desc id="v-mono-d">Orders and payments inside one deployment, with a single database.</desc><defs><marker id="m-v-mono" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="4" y="4" width="200" height="92" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="16" y="22" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">ONE DEPLOYMENT</text><rect x="16" y="28" width="84" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="30" y="50" fill="currentColor" font-size="13" font-weight="600">Orders</text><rect x="108" y="28" width="84" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="122" y="50" fill="currentColor" font-size="13" font-weight="600">Payments</text><rect x="230" y="26" width="86" height="48" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="244" y="48" fill="currentColor" font-size="13" font-weight="600">DB</text><text x="244" y="65" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">one</text><path d="M204 50 L230 50" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-v-mono)"/></svg>',['Modular monolith'],'5'],
+    ['f2','Modular monolith','One deployment split into modules by business area that <b>only talk through their public API</b>.','<div class="win"><pre class="code" data-hl>modules/\n  tasks/\n    <mark>index.ts</mark>  # the public part\n  users/\n    <mark>index.ts</mark></pre></div>',['Monolith','Microservice','Coupling'],'6'],
+    ['f2','Microservice','A service with its own process, <b>its own database</b> and its own deployment. Independence in exchange for network calls and split data.','<svg viewBox="0 0 320 134" role="img" aria-labelledby="v-micro-t v-micro-d" font-family="Inter, system-ui, sans-serif" style="display:block;width:100%;max-width:360px;margin:0 auto;color:var(--ink)"><title id="v-micro-t">Microservices</title><desc id="v-micro-d">Orders and payments are separate services, each with its own database.</desc><defs><marker id="m-v-micro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="10" y="6" width="140" height="44" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="24" y="28" fill="currentColor" font-size="13" font-weight="600">Orders</text><rect x="10" y="86" width="140" height="40" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="24" y="108" fill="currentColor" font-size="13" font-weight="600">its DB</text><path d="M80 50 L80 86" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-v-micro)"/><rect x="170" y="6" width="140" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="184" y="28" fill="currentColor" font-size="13" font-weight="600">Payments</text><rect x="170" y="86" width="140" height="40" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="184" y="108" fill="currentColor" font-size="13" font-weight="600">its DB</text><path d="M240 50 L240 86" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-v-micro)"/></svg>',['Modular monolith','Event'],'7'],
+    ['f2','Event','Something that <b>has already happened</b>, in the past tense: <code>OrderPaid</code>. Whoever publishes it does not know who is listening.','<svg viewBox="0 0 320 104" role="img" aria-labelledby="v-ev-t v-ev-d" font-family="Inter, system-ui, sans-serif" style="display:block;width:100%;max-width:360px;margin:0 auto;color:var(--ink)"><title id="v-ev-t">Event on a bus</title><desc id="v-ev-d">Orders publishes on the bus; emails and points listen to it.</desc><defs><marker id="m-v-ev" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="0" y="30" width="100" height="44" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="14" y="52" fill="currentColor" font-size="13" font-weight="600">Orders</text><rect x="130" y="30" width="80" height="44" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="144" y="52" fill="currentColor" font-size="13" font-weight="600">Bus</text><rect x="240" y="0" width="80" height="40" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="254" y="22" fill="currentColor" font-size="13" font-weight="600">Emails</text><rect x="240" y="60" width="80" height="40" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="254" y="82" fill="currentColor" font-size="13" font-weight="600">Points</text><path d="M100 52 L130 52" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-v-ev)"/><path d="M210 52 L225 52 L225 20 L240 20" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-v-ev)"/><path d="M225 52 L225 80 L240 80" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-v-ev)"/></svg>',['Microservice','Coupling'],'8'],
+    ['f3','Coupling','How much one piece depends on another. The higher it is, <b>the more things break</b> when you change one.','<div class="win"><pre class="code"><span class="cm">// high: reaches into the guts</span>\nimport { UserRepo }\n  from "<mark>../users/infra/user.repo</mark>";\n\n<span class="cm">// low: uses the door</span>\nimport { users } from "<mark>../users</mark>";</pre></div>',['Cohesion'],'6'],
+    ['f3','Cohesion','How much the parts of a module have to do with each other. High cohesion: <b>what changes together stays together</b>.','<div class="win"><pre class="code" data-hl>tasks/  # high: everything is about tasks\n  task.entity.ts\n  create-task.ts\n  complete-task.ts\nutils/  # <mark>low: a bit of everything</mark></pre></div>',['Coupling'],'6'],
+    ['f3','Quality attribute','A property you look for in the system: maintainability, testability, scalability. <b>You gain on some and pay on others</b>.','<div class="fig"><table class="acc-table"><tr><th></th><th>Gains</th><th>Pays</th></tr><tr><td>Layers</td><td>Simplicity</td><td>Testability</td></tr><tr><td>Hexagonal</td><td>Testability</td><td>More files</td></tr><tr><td>Microservices</td><td>Scaling by parts</td><td>Simplicity</td></tr></table></div>',['ADR'],'0'],
+    ['f3','ADR','Architecture Decision Record: one page per decision with <b>context, decision and consequences</b>.','<div class="win"><pre class="code" data-hl># 3. Modular monolith\n\nStatus: accepted\n## Context\n## Decision\n## Consequences</pre></div>',['Quality attribute'],'9'],
+    ['f4','Bounded context','A boundary where each word has <b>a single meaning</b>. “Order” in sales is not the same as in shipping.','<div class="win"><pre class="code" data-hl>sales/\n  order.ts  # lines, price\nshipping/\n  order.ts  # <mark>address, weight</mark></pre></div>',['Ubiquitous language','Aggregate'],'10'],
+    ['f4','Ubiquitous language','The <b>same words</b> in the meeting, in the code and in the tests. If the business says “reserve”, the method is <code>reserve()</code>.','<div class="win"><pre class="code"><span class="cm">// business: "the seat is reserved"</span>\n<mark>seat.reserve(userId);</mark>\n<span class="cm">// not like this</span>\nseat.setStatus(2);</pre></div>',['Bounded context'],'10'],
+    ['f4','Entity','An object with <b>its own identity</b> that changes over time and stays the same one. It carries its rules inside.','<div class="win"><pre class="code">class Task {\n  constructor(<mark>readonly id: string</mark>) {}\n  complete() {\n    if (this.done) throw new AlreadyDone();\n    this.done = true;\n  }\n}</pre></div>',['Value object','Aggregate'],'10'],
+    ['f4','Value object','An object defined by its values, <b>with no id and immutable</b>. Two <code>Money(10, "EUR")</code> are the same.','<div class="win"><pre class="code">const a = new Money(10, "EUR");\nconst b = new Money(10, "EUR");\na.equals(b); <span class="cm">// true</span>\na.add(b);    <span class="cm">// <mark>a new one, a does not change</mark></span></pre></div>',['Entity'],'10'],
+    ['f4','Aggregate','A group of objects that <b>changes together</b>, with a root that is the only door. It is saved whole.','<svg viewBox="0 0 320 104" role="img" aria-labelledby="v-agg-t v-agg-d" font-family="Inter, system-ui, sans-serif" style="display:block;width:100%;max-width:360px;margin:0 auto;color:var(--ink)"><title id="v-agg-t">Aggregate</title><desc id="v-agg-d">The Order aggregate with its root and an internal line that can only be reached through the root.</desc><defs><marker id="m-v-agg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs><rect x="4" y="4" width="312" height="96" rx="10" fill="none" style="stroke:var(--hair)" stroke-dasharray="4 4"/><text x="16" y="22" font-family="Geist Mono, ui-monospace, monospace" font-size="10" letter-spacing=".4" text-anchor="start" style="fill:var(--muted)">AGGREGATE</text><rect x="16" y="34" width="120" height="52" rx="8" style="fill:var(--ochre-s);stroke:var(--ochre)"/><text x="30" y="56" fill="currentColor" font-size="13" font-weight="600">Order</text><text x="30" y="73" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">root</text><rect x="180" y="34" width="124" height="52" rx="8" style="fill:var(--paper);stroke:var(--hair)"/><text x="194" y="56" fill="currentColor" font-size="13" font-weight="600">OrderLine</text><text x="194" y="73" font-family="Geist Mono, ui-monospace, monospace" font-size="11" style="fill:var(--muted)">internal</text><path d="M136 60 L180 60" fill="none" style="stroke:var(--muted)" stroke-width="1.5" marker-end="url(#m-v-agg)"/></svg>',['Entity','Repository','Domain event'],'11'],
+    ['f4','Repository','Loads and saves <b>a whole aggregate</b>, as if it were a collection. One per aggregate, and it is an outbound port.','<div class="win"><pre class="code">interface OrderRepository {\n  findById(id: string): Promise&lt;Order&gt;;\n  <mark>save(order: Order)</mark>: Promise&lt;void&gt;;\n}</pre></div>',['Aggregate','Port'],'10'],
+    ['f4','Domain event','Something that <b>happened in the business</b>, in the past tense: <code>OrderPaid</code>. The aggregate records it and it is published on save.','<div class="win"><pre class="code">pay() {\n  this.status = "paid";\n  <mark>this.events.push(new OrderPaid(this.id));</mark>\n}</pre></div>',['Aggregate','Event'],'10'],
+    ['f4','Domain service','A business rule that <b>belongs to no entity</b>, like transferring money between two accounts.','<div class="win"><pre class="code">class TransferService {\n  transfer(from: Account, to: Account,\n           amount: Money) {\n    from.withdraw(amount);\n    to.deposit(amount);\n  }\n}</pre></div>',['Entity'],'10'],
+    ['f4','Command','An object with the <b>intent to change something</b>, in the imperative. Data only; its handler runs it.','<div class="win"><pre class="code">class PayOrderCommand {\n  constructor(\n    readonly orderId: string,\n    readonly amount: Money,\n  ) {}\n}\n<mark>commandBus.execute(cmd);</mark></pre></div>',['Query','Aggregate'],'12'],
+    ['f4','Query','An object with <b>a question</b>. Its handler reads and returns, and never changes anything.','<div class="win"><pre class="code">const orders = await queryBus.execute(\n  new GetOrdersQuery(customerId),\n);\n<span class="cm">// <mark>reads from the read model</mark></span></pre></div>',['Command','Read model'],'12'],
+    ['f4','Read model','Data <b>already assembled for reading</b>: a flat table with what the screen shows, with no rules or joins.','<div class="win"><pre class="code" data-hl>orders_list\n  id | customer | total | status\n  42 | Ana      | 60 €  | <mark>paid</mark></pre></div>',['Projection','Query'],'12'],
+    ['f4','Projection','A handler that <b>listens to events</b> and updates the read model.','<div class="win"><pre class="code">on(OrderPaid, async (e) =&gt; {\n  await db.query(\n    "UPDATE orders_list " +\n    "SET status = $1 WHERE id = $2",\n    ["paid", e.orderId]);\n});</pre></div>',['Read model','Domain event'],'12'],
+    ['f4','Eventual consistency','The copies <b>end up</b> with the new data, but not instantly: for a few milliseconds, the read side lags behind.','<div class="win"><pre class="code" data-hl>t0  payment saved       status: paid\nt1  list still says     status: <mark>pending</mark>\nt2  projection applies  status: paid</pre></div>',['Projection','Read model'],'12']
+  ];
+  var CHAPTERS=[
+    ['c0','The basics',[['e0','What software architecture is']]],
+    ['c1','The code: how it is organized inside',[['e1','Layered architecture'],['e2','The dependency rule'],['e3','Hexagonal: ports and adapters'],['e4','Clean and its family'],['e10','DDD: modeling the business'],['e11','The aggregate, step by step'],['e12','CQRS: writing and reading separately']]],
+    ['c2','The system: how it is deployed',[['e5','Monolith'],['e6','Modular monolith'],['e7','Microservices and their price'],['e8','Event-driven architecture']]],
+    ['c3','Deciding',[['e9','Choosing and writing it down']]]
+  ];
+
+{{tail}}

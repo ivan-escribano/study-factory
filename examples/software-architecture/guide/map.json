@@ -1,0 +1,31 @@
+{
+ "center": ["Architecture", "decisions hard to undo"],
+ "branches": [
+  {"name": "Code", "sub": "how it is organized", "items": [
+    ["Layers", "controller, service, repo", "e1"],
+    ["Dependency rule", "arrows point to business", "e2"],
+    ["Hexagonal", "ports and adapters", "e3"],
+    ["Clean", "circles and use cases", "e4"]]},
+  {"name": "Modeling", "sub": "DDD and CQRS", "items": [
+    ["Bounded context", "one word, one meaning", "e10"],
+    ["Aggregate", "changes and saves together", "e11"],
+    ["Value object", "no id, immutable", "e10"],
+    ["Domain event", "what happened, past tense", "e10"],
+    ["CQRS", "write and read apart", "e12"]]},
+  {"name": "System", "sub": "how it is deployed", "items": [
+    ["Monolith", "one deployment", "e5"],
+    ["Modular monolith", "modules with a door", "e6"],
+    ["Microservices", "independence at a price", "e7"]]},
+  {"name": "Communication", "sub": "how they notify", "items": [
+    ["Events", "notify instead of call", "e8"],
+    ["Choreography", "each one reacts", "e8"],
+    ["Orchestration", "a conductor coordinates", "e8"]]},
+  {"name": "Quality", "sub": "what you aim for", "items": [
+    ["Cohesion", "what changes together", "e6"],
+    ["Coupling", "the less, the better", "e6"],
+    ["Quality attributes", "win some, pay others", "e0"]]},
+  {"name": "Deciding", "sub": "and writing it down", "items": [
+    ["Decision map", "team and business", "e9"],
+    ["ADR", "the why of a decision", "e9"]]}
+ ]
+}

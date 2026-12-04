@@ -1,0 +1,6 @@
+{
+  "name": "study-factory",
+  "version": "0.1.0",
+  "description": "A study pipeline for software engineers: guide, quiz, questions, recap, katas and notes. The AI prepares and corrects; you do the thinking.",
+  "license": "MIT"
+}
